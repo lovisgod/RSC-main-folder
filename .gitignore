@@ -1,0 +1,10 @@
+.venv/
+*.pdf
+*.docx
+*.xlsx
+*.txt
+*.md
+*.py
+*.json
+most needed/
+.DS_Store

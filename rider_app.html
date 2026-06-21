@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSC Rider Companion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        :root {
+            --navy: #1A3557;
+            --navy-d: #122640;
+            --orange: #E87722;
+            --light-green: #dcfce7;
+            --green: #15803d;
+            --dark: #1e293b;
+            --text-light: #94a3b8;
+            --border: #e2e8f0;
+            --r: 16px;
+        }
+        html, body {
+            height: 100%;
+            font-family: 'Inter', sans-serif;
+            background: transparent;
+            overflow: hidden;
+        }
+        .rider-shell {
+            width: 100%; height: 100vh; background: #fff;
+            display: flex; flex-direction: column; position: relative;
+        }
+        .statusbar {
+            flex-shrink: 0; height: 44px; background: #fff;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px; font-size: 13px; font-weight: 700; z-index: 100;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .screen { flex: 1; display: none; flex-direction: column; overflow-y: auto; background: #f8fafc; }
+        .screen.active { display: flex; }
+        
+        .header { background: var(--navy); color: #fff; padding: 20px; text-align: center; position: relative; }
+        .header h2 { font-size: 16px; font-weight: 800; }
+        
+        /* Job Card board */
+        .job-card {
+            background: #fff; border: 1px solid var(--border); border-radius: var(--r);
+            margin: 16px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            display: flex; flex-direction: column; gap: 12px;
+        }
+        .job-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .job-badge { background: var(--light-green); color: var(--green); padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 800; }
+        
+        .kitchen-pickup-node {
+            display: flex; gap: 12px; position: relative; padding-bottom: 12px;
+        }
+        .kitchen-pickup-node:not(:last-child)::after {
+            content: ''; position: absolute; top: 20px; left: 10px; bottom: 0;
+            width: 2px; background: #cbd5e1;
+        }
+        .node-bullet { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; background: #f1f5f9; border: 1px solid var(--border); }
+        .node-bullet.start { background: var(--light-green); color: var(--green); border-color: var(--green); }
+        .node-bullet.end { background: #fee2e2; color: #ef4444; border-color: #ef4444; }
+
+        .route-map-panel {
+            background: #e0f2fe; border-radius: 12px; height: 140px; margin-bottom: 14px;
+            position: relative; overflow: hidden; border: 1px solid #bae6fd;
+        }
+        .map-road { stroke: #fff; stroke-width: 10; fill: none; stroke-linecap: round; }
+        .map-road-bg { stroke: #cbd5e1; stroke-width: 14; fill: none; stroke-linecap: round; }
+        .map-rider-marker { position: absolute; font-size: 20px; margin-top:-10px; margin-left:-10px; transition: all 0.5s linear; }
+
+        .btn-action {
+            background: var(--orange); color:#fff; border:none; border-radius:12px;
+            padding: 14px; font-size:14px; font-weight:800; width:100%; cursor:pointer;
+            transition: all 0.2s; font-family: 'Inter', sans-serif; text-align:center;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-action:active { transform: scale(0.98); }
+        
+        .code-input-group { display: flex; gap: 10px; margin-top: 10px; }
+        .code-field {
+            padding: 10px; border-radius: 8px; border: 2px solid var(--border);
+            text-align: center; font-size: 16px; font-weight: 800; width: 100%; outline: none;
+        }
+        .code-field:focus { border-color: var(--orange); }
+        
+        .empty-state {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100%; text-align: center; padding: 40px 24px; color: var(--text-light);
+        }
+    </style>
+</head>
+<body>
+    <div class="rider-shell">
+        <!-- Status bar -->
+        <div class="statusbar">
+            <span id="sb-clock">12:00</span>
+            <span style="font-size:11px; color:var(--text-light); font-weight:600;">Rider Portal</span>
+            <div>📶 🔋</div>
+        </div>
+
+        <!-- PANE: JOB NOTIFICATION -->
+        <div class="screen active" id="pane-job">
+            <div class="header">
+                <h2>Rider Dispatches</h2>
+            </div>
+            
+            <div id="job-board-container" style="flex:1;">
+                <!-- Loaded Dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let simState = null;
+        let activeJobId = null;
+
+        // Connect to parent
+        window.addEventListener('message', function(e) {
+            const data = e.data;
+            if (data.type === 'STATE_UPDATED') {
+                simState = data.state;
+                updateUIPerState();
+            }
+        });
+
+        function broadcastAction(actionType, payload) {
+            window.parent.postMessage({ type: actionType, payload: payload }, '*');
+        }
+
+        // Clock Update
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('sb-clock').textContent = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+        }, 1000);
+
+        function updateUIPerState() {
+            if (!simState || !simState.orders) return;
+            const container = document.getElementById('job-board-container');
+
+            // Find if there is an order assigned to the rider "Emeka Chukwu"
+            let myJob = null;
+            Object.values(simState.orders).forEach(o => {
+                if (o.isDelivery && o.rider && o.rider.status !== 'delivered') {
+                    myJob = o;
+                }
+            });
+
+            if (!myJob) {
+                container.innerHTML = `
+                <div class="empty-state">
+                    <div style="font-size: 64px; margin-bottom:16px;">🛵</div>
+                    <h3>Awaiting Dispatch Jobs</h3>
+                    <p style="font-size: 13px; margin-top: 8px;">You will receive an alert the moment a customer's order is cooked and ready for pick up.</p>
+                </div>`;
+                activeJobId = null;
+                return;
+            }
+
+            activeJobId = myJob.id;
+            const riderState = myJob.rider;
+
+            // Generate Pickup destinations
+            let pickupsHTML = '';
+            Object.values(myJob.subOrders).forEach(sub => {
+                const outlet = simState.outlets.find(out => out.id === sub.outletId);
+                const showCode = sub.status === 'ready' || sub.status === 'collected';
+                
+                pickupsHTML += `
+                <div class="kitchen-pickup-node">
+                    <div class="node-bullet start">🛍️</div>
+                    <div style="flex:1; font-size:13px;">
+                        <strong>Pickup from ${outlet.name}</strong>
+                        <div style="font-size:11px; color:#64748b; margin-top:2px;">Status: <span style="font-weight:700; text-transform:uppercase; color:${sub.status==='ready'?'var(--green)':'var(--navy)'}">${sub.status}</span></div>
+                        ${showCode ? `<div style="font-size:11px; color:var(--orange); font-weight:800; margin-top:4px;">Kitchen Pickup Code: ${sub.pickupCode}</div>` : ''}
+                    </div>
+                </div>`;
+            });
+
+            // Map animation positioning
+            let percent = 0;
+            if (riderState.status === 'assigned') percent = 10;
+            if (riderState.status === 'picked_up') percent = 40;
+            if (riderState.status === 'on_the_way') percent = 70;
+            
+            const x = 40 + (300 * (percent / 100));
+            const y = 100 - (60 * (percent / 100));
+
+            let actionButtonHTML = '';
+            if (riderState.status === 'assigned') {
+                actionButtonHTML = `<button class="btn-action" onclick="updateRiderStatus('picked_up')">Confirm Items Picked Up 📦</button>`;
+            } else if (riderState.status === 'picked_up') {
+                actionButtonHTML = `<button class="btn-action" onclick="updateRiderStatus('on_the_way')">Start Transit Journey 🚴</button>`;
+            } else if (riderState.status === 'on_the_way') {
+                actionButtonHTML = `
+                <div style="background:#f1f5f9; padding:12px; border-radius:10px; border:1px solid var(--border);">
+                    <label style="font-size:11px; font-weight:800; display:block; margin-bottom:6px; text-align:center;">ENTER CUSTOMER DROP-OFF VERIFICATION CODE</label>
+                    <div class="code-input-group">
+                        <input type="text" id="verify-deliv-code" class="code-field" placeholder="------" maxlength="9">
+                        <button class="btn-action" style="width:100px; flex:none; padding:10px;" onclick="verifyDeliveryHandoff()">Confirm</button>
+                    </div>
+                </div>`;
+            }
+
+            container.innerHTML = `
+            <div class="job-card">
+                <div class="job-card-header">
+                    <span style="font-weight:900; font-size:14px; color:var(--navy);">JOB #${myJob.id.split('-')[1]}</span>
+                    <span class="job-badge">${riderState.status.replace(/_/g, ' ').toUpperCase()}</span>
+                </div>
+                
+                ${pickupsHTML}
+                
+                <div class="kitchen-pickup-node" style="padding-bottom:0;">
+                    <div class="node-bullet end">📍</div>
+                    <div style="flex:1; font-size:13px;">
+                        <strong>Customer Drop-off</strong>
+                        <div style="font-size:11px; color:#64748b; margin-top:2px;">Recipient: ${myJob.customer.name}</div>
+                        <div style="font-size:11px; color:#64748b; margin-top:1px;">Address: ${myJob.deliveryAddress}</div>
+                    </div>
+                </div>
+                
+                <!-- Map -->
+                <div class="route-map-panel">
+                    <svg width="100%" height="140px" style="background:#e0f2fe; display:block;">
+                        <path d="M 40 100 C 140 80, 240 50, 340 40" class="map-road-bg" />
+                        <path d="M 40 100 C 140 80, 240 50, 340 40" class="map-road" />
+                        <circle cx="40" cy="100" r="6" fill="var(--navy)" />
+                        <circle cx="340" cy="40" r="6" fill="var(--orange)" />
+                    </svg>
+                    <div class="map-rider-marker" style="left: ${x}px; top: ${y}px; transform:translate(-50%, -50%);">🏍️</div>
+                </div>
+
+                ${actionButtonHTML}
+            </div>`;
+        }
+
+        function updateRiderStatus(status) {
+            broadcastAction('RIDER_UPDATE_STATUS', {
+                orderId: activeJobId,
+                status: status
+            });
+        }
+
+        function verifyDeliveryHandoff() {
+            const code = document.getElementById('verify-deliv-code').value.trim();
+            if (!code || code.length > 9) {
+                alert('Please enter a valid 6-digit collection code.');
+                return;
+            }
+
+            // Verify
+            let matchedOrder = null;
+            if (simState && simState.orders) {
+                Object.values(simState.orders).forEach(o => {
+                    if (o.id === activeJobId && o.deliveryCode === code.toUpperCase()) {
+                        matchedOrder = o;
+                    }
+                });
+            }
+
+            if (!matchedOrder) {
+                alert('Verification failed. Invalid delivery collection code.');
+                return;
+            }
+
+            broadcastAction('VERIFY_DELIVERY_CODE', {
+                orderId: activeJobId,
+                code: code.toUpperCase()
+            });
+
+            alert('Code verified successfully! Job status marked DELIVERED.');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSC Central Office Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        :root {
+            --navy: #1A3557;
+            --blue-500: #3b82f6;
+            --dark-bg: #0f172a;
+            --sidebar-bg: #1e293b;
+            --border: #e2e8f0;
+            --text-dark: #0f172a;
+            --text-light: #64748b;
+            --green: #10B981;
+            --orange: #E87722;
+            --red: #EF4444;
+            --white: #fff;
+        }
+        html, body {
+            height: 100%;
+            font-family: 'Inter', sans-serif;
+            background: #f8fafc;
+            color: var(--text-dark);
+            overflow: hidden;
+        }
+        .admin-shell {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: var(--sidebar-bg);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            flex-shrink: 0;
+        }
+        .sidebar-logo {
+            font-size: 20px; font-weight: 950; color: #fff;
+            margin-bottom: 30px; padding-left: 8px;
+        }
+        .sidebar-logo span { color: var(--orange); }
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+            border-radius: 8px; cursor: pointer; color: #94a3b8; font-size: 14px;
+            font-weight: 600; transition: all 0.2s;
+        }
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255,255,255,0.06); color: #fff;
+        }
+        .sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 12px; color: #64748b; }
+
+        /* Main Container */
+        .main-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .top-bar {
+            height: 70px;
+            background-color: #ffffff;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 32px; flex-shrink: 0;
+        }
+        .top-title { font-size: 18px; font-weight: 800; }
+        
+        .pane { display: none; flex: 1; flex-direction: column; overflow-y: auto; padding: 32px; }
+        .pane.active { display: flex; }
+
+        /* Metrics Row */
+        .metrics-row { display: flex; gap: 20px; margin-bottom: 30px; flex-shrink:0; }
+        .metric-card {
+            flex: 1; background: #fff; border-radius: 12px; border: 1px solid var(--border);
+            padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        .metric-label { font-size: 12px; color: var(--text-light); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .metric-val { font-size: 26px; font-weight: 900; color: var(--navy); margin-top: 8px; }
+        
+        /* Table Layouts */
+        .table-card {
+            background: #fff; border-radius: 16px; border: 1px solid var(--border);
+            overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+        .table-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .table-title { font-size: 15px; font-weight: 800; color: var(--navy); }
+        .table-wrapper { overflow-x: auto; }
+        .admin-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+        .admin-table th { background: #f8fafc; padding: 14px 24px; color: var(--text-light); font-weight: 700; text-transform: uppercase; font-size: 11px; }
+        .admin-table td { padding: 16px 24px; border-bottom: 1px solid var(--border); }
+        .admin-table tr:last-child td { border-bottom: none; }
+        
+        /* Badges */
+        .status-badge { padding: 4px 10px; border-radius: 100px; font-weight: 700; font-size: 10px; text-transform: uppercase; }
+        .status-badge.success { background: rgba(16, 185, 129, 0.08); color: var(--green); }
+        .status-badge.pending { background: rgba(245, 158, 11, 0.08); color: var(--orange); }
+        .status-badge.failed { background: rgba(239, 68, 68, 0.08); color: var(--red); }
+        
+        /* Form inputs & buttons */
+        .form-control {
+            padding: 10px 14px; border-radius: 8px; border: 2px solid var(--border);
+            font-family: 'Inter', sans-serif; font-size: 13px; outline: none; width: 100%;
+        }
+        .form-control:focus { border-color: var(--orange); }
+        .admin-btn {
+            padding: 10px 18px; border-radius: 8px; border: none; font-size: 13px;
+            font-weight: 700; cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .admin-btn.primary { background: var(--navy); color: #fff; }
+        .admin-btn.secondary { background: #e2e8f0; color: var(--text-dark); }
+        .admin-btn.accent { background: var(--orange); color: #fff; }
+
+        /* Drills & Layout splits */
+        .dashboard-split { display: flex; gap: 24px; }
+        .split-left { flex: 2; }
+        .split-right { flex: 1; }
+
+        /* Modals */
+        .modal-overlay {
+            position: absolute; top:0; left:0; right:0; bottom:0;
+            background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 1000;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-card {
+            background: #fff; border-radius: 16px; padding: 28px;
+            width: 100%; max-width: 600px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+        }
+        
+        /* Split Payment Flow Diagram mockup */
+        .split-payment-viz {
+            background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+            padding: 18px; margin-bottom: 20px;
+        }
+        .split-node-row { display: flex; justify-content: space-between; align-items: center; position: relative; margin: 10px 0; }
+        .split-node { background: #fff; border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; text-align: center; box-shadow: var(--shadow); font-weight:700; font-size:12px; }
+
+        /* Remote controllers */
+        .remote-outlet-card {
+            background: #fff; border: 1px solid var(--border); border-radius: 12px;
+            padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--green); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Responsive styling for split view / mobile dashboards */
+        .hamburger-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: #f1f5f9;
+            cursor: pointer;
+            border: none;
+            font-size: 18px;
+            color: var(--navy);
+        }
+        .hamburger-btn:hover {
+            background: #e2e8f0;
+        }
+
+        @media (max-width: 900px) {
+            .hamburger-btn {
+                display: inline-flex !important;
+            }
+            .sidebar-close-btn {
+                display: block !important;
+            }
+            .sidebar {
+                position: fixed;
+                left: -260px;
+                top: 0;
+                bottom: 0;
+                width: 250px;
+                z-index: 9999;
+                transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                box-shadow: 4px 0 20px rgba(15, 23, 42, 0.15);
+            }
+            .sidebar.open {
+                left: 0;
+            }
+            .top-bar {
+                padding: 0 16px;
+            }
+            .pane {
+                padding: 20px 16px;
+            }
+            .metrics-row {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+                margin-bottom: 20px;
+            }
+            .metric-card {
+                padding: 16px;
+            }
+            .metric-val {
+                font-size: 20px;
+            }
+            .dashboard-split {
+                flex-direction: column;
+                gap: 20px;
+            }
+            .split-left, .split-right {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .metrics-row {
+                grid-template-columns: 1fr;
+            }
+            #admin-time {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-shell">
+        <!-- Sidebar -->
+        <div class="sidebar" id="admin-sidebar">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px; padding-left: 8px;">
+                <div class="sidebar-logo" style="margin-bottom:0; padding-left:0;">RSC <span>Central</span></div>
+                <button class="sidebar-close-btn" onclick="toggleSidebar()" style="display:none; background:none; border:none; font-size:20px; cursor:pointer; color:#94a3b8; font-weight:bold; padding-right:8px;">✕</button>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item active" onclick="switchPane('dashboard')">
+                    <span>📊</span> Platform Live Board
+                </li>
+                <li class="nav-item" onclick="switchPane('orders')">
+                    <span>📋</span> Orders Feed
+                </li>
+                <li class="nav-item" onclick="switchPane('outlets')">
+                    <span>⚙️</span> Outlet & Platform Control
+                </li>
+                <li class="nav-item" onclick="switchPane('settlements')">
+                    <span>💰</span> Financial Reconciliation
+                </li>
+                <li class="nav-item" onclick="switchPane('promotions')">
+                    <span>🏷️</span> Promotions Composer
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <div>SYSTEM CONTROL</div>
+                <div style="font-weight: 800; color: #fff; margin-top: 4px;">Super Admin Terminal</div>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="main-container">
+            <div class="top-bar">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <button class="hamburger-btn" onclick="toggleSidebar()">☰</button>
+                    <div class="top-title" id="pane-title-text">Platform Live Board</div>
+                </div>
+                <div style="font-size: 13px; font-weight:600; color:var(--text-light);" id="admin-time">June 2026</div>
+            </div>
+
+            <!-- PANE: PLATFORM LIVE BOARD -->
+            <div class="pane active" id="pane-dashboard">
+                <div class="metrics-row">
+                    <div class="metric-card">
+                        <div class="metric-label">Platform Gross Vol.</div>
+                        <div class="metric-val" id="met-gross">₦0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">RSC Platform Revenue</div>
+                        <div class="metric-val" id="met-revenue" style="color:var(--orange);">₦0</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Outlets Registered</div>
+                        <div class="metric-val" id="met-outlets">4</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Active Orders</div>
+                        <div class="metric-val" id="met-active-orders">0</div>
+                    </div>
+                </div>
+
+                <div class="dashboard-split">
+                    <!-- Orders short feed -->
+                    <div class="split-left">
+                        <div class="table-card">
+                            <div class="table-header">
+                                <div class="table-title">Recent Transactions</div>
+                                <button class="admin-btn secondary" style="padding: 6px 12px; font-size:12px;" onclick="switchPane('orders')">View All</button>
+                            </div>
+                            <div class="table-wrapper">
+                                <table class="admin-table">
+                                    <thead>
+                                        <tr>
+                                            <th>MASTER ORDER ID</th>
+                                            <th>CUSTOMER</th>
+                                            <th>CHANNELS</th>
+                                            <th>TOTAL</th>
+                                            <th>PAYMENT GATEWAY</th>
+                                            <th>STATUS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dash-recent-table">
+                                        <!-- Dynamic recent orders -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick System metrics -->
+                    <div class="split-right">
+                        <div class="table-card" style="padding: 20px;">
+                            <div class="table-title" style="margin-bottom: 16px;">Platform Configuration Settings</div>
+                            <div style="font-size: 13px; display:flex; flex-direction:column; gap:12px;">
+                                <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+                                    <span style="color:var(--text-light); font-weight:600;">Platform Commission</span>
+                                    <span style="font-weight:800;" id="set-comm-disp">15%</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+                                    <span style="color:var(--text-light); font-weight:600;">VAT Standard Rate</span>
+                                    <span style="font-weight:800;" id="set-vat-disp">7.5%</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:8px;">
+                                    <span style="color:var(--text-light); font-weight:600;">Delivery Fee Flat</span>
+                                    <span style="font-weight:800;" id="set-fee-disp">₦500</span>
+                                </div>
+                                <button class="admin-btn primary" style="width:100%; justify-content:center; margin-top:10px;" onclick="switchPane('outlets')">Adjust Config</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE: ORDERS FEED -->
+            <div class="pane" id="pane-orders">
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="table-title">All Orders Log</div>
+                        <input type="text" placeholder="Search customer, Order ID..." class="form-control" style="width:250px;" oninput="filterOrders(this.value)">
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>MASTER ORDER ID</th>
+                                    <th>DATE & TIME</th>
+                                    <th>CUSTOMER</th>
+                                    <th>DELIVERY / TAKEOUT</th>
+                                    <th>SUB-ORDERS SPLIT</th>
+                                    <th>GRAND TOTAL</th>
+                                    <th>PAYMENT STATUS</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-feed-table">
+                                <!-- Dynamic complete feed list -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE: OUTLETS CONTROLS -->
+            <div class="pane" id="pane-outlets">
+                <div class="dashboard-split">
+                    <!-- Left: Outlets controller -->
+                    <div class="split-left">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                            <h4 class="table-title">Outlet Availability overrides</h4>
+                            <button class="admin-btn primary" onclick="openAddOutletModal()">+ Onboard New Outlet</button>
+                        </div>
+                        <div id="outlet-remotes-list">
+                            <!-- Dynamic Outlet list overrides -->
+                        </div>
+                    </div>
+                    
+                    <!-- Right: Fee configs -->
+                    <div class="split-right">
+                        <div class="table-card" style="padding: 24px;">
+                            <h4 class="table-title" style="margin-bottom: 16px;">Adjust Platform Charges</h4>
+                            
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:6px; color:var(--text-light);">PLATFORM COMMISSION (%)</label>
+                                <input type="number" id="cfg-commission" class="form-control" value="15" min="1" max="100">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 16px;">
+                                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:6px; color:var(--text-light);">VAT RATE (%)</label>
+                                <input type="number" id="cfg-vat" class="form-control" value="7.5" step="0.1" min="0" max="100">
+                            </div>
+                            <div class="form-group" style="margin-bottom: 24px;">
+                                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:6px; color:var(--text-light);">FLAT DELIVERY FEE (₦)</label>
+                                <input type="number" id="cfg-fee" class="form-control" value="500">
+                            </div>
+                            
+                            <button class="admin-btn primary" style="width:100%; justify-content:center;" onclick="saveFeesConfig()">Save Configuration</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE: RECONCILIATION & SETTLEMENTS -->
+            <div class="pane" id="pane-settlements">
+                <div class="table-card">
+                    <div class="table-header">
+                        <div class="table-title">Outlet Settlement Accounts Matrix</div>
+                        <button class="admin-btn secondary" onclick="simulateExportCSV()">💾 Export Settlements Report (CSV)</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>OUTLET NAME</th>
+                                    <th>PAYMENT GATEWAY SUB-ACCOUNT</th>
+                                    <th>COMPLETED SUB-ORDERS</th>
+                                    <th>GROSS VOLUME</th>
+                                    <th>RSC COMMISSION (15%)</th>
+                                    <th>NET PAYABLE</th>
+                                    <th>PAYOUT STATUS</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="settlements-table-body">
+                                <!-- Dynamic settlements data -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE: PROMOTIONS COMPOSER -->
+            <div class="pane" id="pane-promotions">
+                <div class="table-card" style="padding: 28px; max-width:700px; margin: 0 auto;">
+                    <div class="table-title" style="font-size: 16px; margin-bottom: 20px;">Compose Platform Promotion Push Campaign</div>
+                    
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label style="font-size:11px; font-weight:800; display:block; margin-bottom:6px; color:var(--text-light);">CAMPAIGN TITLE</label>
+                        <input type="text" id="promo-title" class="form-control" placeholder="e.g. Happy Friday! 🍟">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label style="font-size:11px; font-weight:800; display:block; margin-bottom:6px; color:var(--text-light);">PUSH MESSAGE BODY</label>
+                        <textarea id="promo-body" class="form-control" rows="3" placeholder="Get 20% off all grills at Cactus. Order now!" style="resize:none;"></textarea>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label style="font-size:11px; font-weight:800; display:block; margin-bottom:6px; color:var(--text-light);">TARGET SEGMENT</label>
+                        <select id="promo-segment" class="form-control">
+                            <option value="all">All Customers</option>
+                            <option value="active">Active App Users Only</option>
+                            <option value="dormant">Dormant Accounts (>30 days)</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 24px;">
+                        <label style="font-size:11px; font-weight:800; display:block; margin-bottom:6px; color:var(--text-light);">SCHEDULE CAMPAIGN</label>
+                        <select id="promo-schedule" class="form-control" onchange="togglePromoTime(this.value)">
+                            <option value="now">Send Immediately 🚀</option>
+                            <option value="later">Schedule for Future Time ⏰</option>
+                        </select>
+                        <input type="datetime-local" id="promo-time-field" class="form-control" style="display:none; margin-top:10px;">
+                    </div>
+                    
+                    <div style="display:flex; gap:12px; justify-content:flex-end;">
+                        <button class="admin-btn secondary" onclick="resetPromoForm()">Clear Form</button>
+                        <button class="admin-btn primary" onclick="sendPromotion()">Broadcast Campaign</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MASTER ORDER DRILL DOWN MODAL -->
+    <div class="modal-overlay" id="order-drill-modal">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; border-bottom:1px solid var(--border); padding-bottom:12px;">
+                <h3 class="modal-header" id="drill-header" style="margin-bottom:0;">Order #RSC-LOADING</h3>
+                <span class="status-badge success" id="drill-payment-badge">SUCCESS</span>
+            </div>
+            
+            <div style="font-size: 13px; display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">
+                <div><strong>Customer:</strong> <span id="drill-cust-name">Adaeze Okonkwo</span> (<span id="drill-cust-email">adaeze.o@gmail.com</span>)</div>
+                <div><strong>Address:</strong> <span id="drill-cust-address">Victoria Island, Lagos</span></div>
+                <div><strong>Payment Method:</strong> <span id="drill-pay-method">Card Transaction</span> via Gateway: <strong>Moment</strong></div>
+                
+                <h4 style="font-size: 12px; font-weight:800; color:var(--navy); margin-top:8px;">Instant Split Payment Ledger Summary</h4>
+                
+                <!-- Visualization box -->
+                <div class="split-payment-viz" id="drill-split-viz">
+                    <!-- Visualized nodes -->
+                </div>
+            </div>
+            
+            <div class="modal-footer" style="border-top:1px solid var(--border); padding-top:14px;">
+                <button class="admin-btn secondary" onclick="closeDrillModal()">Close Panel</button>
+                <button class="admin-btn reject" id="drill-refund-btn" onclick="triggerRefundFlow()">Process Refund 💸</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD OUTLET MODAL -->
+    <div class="modal-overlay" id="add-outlet-modal">
+        <div class="modal-card" style="max-width:480px;">
+            <h3 class="modal-header">Onboard New Outlet Brand</h3>
+            
+            <div class="form-group">
+                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:4px;">OUTLET BRAND NAME</label>
+                <input type="text" id="add-out-name" class="form-control" placeholder="e.g. KFC">
+            </div>
+            <div class="form-group">
+                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:4px;">OUTLET EMOJI LOGO</label>
+                <input type="text" id="add-out-emoji" class="form-control" placeholder="e.g. 🍗">
+            </div>
+            <div class="form-group">
+                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:4px;">CUISINES DESCRIPTION</label>
+                <input type="text" id="add-out-cuisine" class="form-control" placeholder="e.g. Fast Food · Chicken">
+            </div>
+            <div class="form-group">
+                <label style="font-size:11px; font-weight:800; display:block; margin-bottom:4px;">MOMENT SUB-ACCOUNT ID</label>
+                <input type="text" id="add-out-subacct" class="form-control" placeholder="e.g. mom_sub_kfc_9410">
+            </div>
+            
+            <div class="modal-footer">
+                <button class="admin-btn secondary" onclick="closeAddOutletModal()">Cancel</button>
+                <button class="admin-btn primary" onclick="submitOnboardOutlet()">Onboard Brand</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let simState = null;
+        let selectedDrillOrderId = null;
+
+        // Establish connection to parent hub
+        window.addEventListener('message', function(e) {
+            const data = e.data;
+            if (data.type === 'STATE_UPDATED') {
+                simState = data.state;
+                updateUIPerState();
+            }
+        });
+
+        function broadcastAction(actionType, payload) {
+            window.parent.postMessage({ type: actionType, payload: payload }, '*');
+        }
+
+        // Clock / Date updates
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('admin-time').textContent = now.toLocaleDateString([], {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'}) + ' · ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }, 1000);
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('admin-sidebar');
+            sidebar.classList.toggle('open');
+        }
+
+        function switchPane(paneId) {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+            
+            event.currentTarget.classList.add('active');
+            document.getElementById('pane-' + paneId).classList.add('active');
+            
+            // Set topbar title
+            let title = 'Platform Live Board';
+            if (paneId === 'orders') title = 'Platform Orders Feed';
+            if (paneId === 'outlets') title = 'Outlet & System Control';
+            if (paneId === 'settlements') title = 'Reconciliation & Payouts Ledger';
+            if (paneId === 'promotions') title = 'Promotions Push Composer';
+            document.getElementById('pane-title-text').textContent = title;
+
+            // Auto-close sidebar on mobile/tablet
+            const sidebar = document.getElementById('admin-sidebar');
+            if (sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+            }
+        }
+
+        function updateUIPerState() {
+            if (!simState) return;
+
+            // Recalculate Dashboard statistics
+            let platformGross = 0;
+            let activeCount = 0;
+            
+            Object.values(simState.orders).forEach(o => {
+                platformGross += o.total;
+                // Active if any sub-order is preparing, ready, or pending
+                let active = false;
+                Object.values(o.subOrders).forEach(sub => {
+                    if (sub.status === 'pending' || sub.status === 'preparing' || sub.status === 'ready') {
+                        active = true;
+                    }
+                });
+                if (active) activeCount++;
+            });
+
+            // Commission is 15% of gross
+            let platformRevenue = Math.round(platformGross * 0.15);
+
+            document.getElementById('met-gross').textContent = `₦${platformGross.toLocaleString()}`;
+            document.getElementById('met-revenue').textContent = `₦${platformRevenue.toLocaleString()}`;
+            document.getElementById('met-outlets').textContent = simState.outlets.length;
+            document.getElementById('met-active-orders').textContent = activeCount;
+
+            // Render configs
+            document.getElementById('set-comm-disp').textContent = `${simState.commissionRate}%`;
+            document.getElementById('set-vat-disp').textContent = `${simState.vatRate}%`;
+            document.getElementById('set-fee-disp').textContent = `₦${simState.deliveryFee}`;
+
+            // Recent Transactions Table (limit 5)
+            const recentBody = document.getElementById('dash-recent-table');
+            let recentHTML = '';
+            const allOrders = Object.values(simState.orders);
+            // Sort by date descending
+            allOrders.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+            const recentOrders = allOrders.slice(0, 5);
+
+            recentOrders.forEach(o => {
+                // compile outlet emoji/names
+                let channels = Object.keys(o.subOrders).map(oid => {
+                    const outlet = simState.outlets.find(out => out.id == oid);
+                    return outlet ? outlet.icon : '';
+                }).join(' ');
+
+                recentHTML += `
+                <tr>
+                    <td style="font-weight:800; color:var(--navy); cursor:pointer;" onclick="openDrillModal('${o.id}')">${o.id}</td>
+                    <td>${o.customer.name}</td>
+                    <td>${channels}</td>
+                    <td style="font-weight:700;">₦${o.total.toLocaleString()}</td>
+                    <td>Moment Pay</td>
+                    <td><span class="status-badge success">${o.paymentStatus}</span></td>
+                </tr>`;
+            });
+            recentBody.innerHTML = recentOrders.length === 0 
+                ? '<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--text-light);">No platform orders placed yet</td></tr>'
+                : recentHTML;
+
+            // Feed Table
+            const feedBody = document.getElementById('orders-feed-table');
+            let feedHTML = '';
+            allOrders.forEach(o => {
+                let splitsHTML = '';
+                Object.values(o.subOrders).forEach(sub => {
+                    const outlet = simState.outlets.find(out => out.id == sub.outletId);
+                    let badgeColor = 'var(--text-light)';
+                    if (sub.status === 'preparing') badgeColor = 'var(--orange)';
+                    if (sub.status === 'ready') badgeColor = 'var(--green)';
+                    if (sub.status === 'collected') badgeColor = 'var(--navy)';
+                    
+                    splitsHTML += `
+                    <div style="margin-bottom:4px; font-size:11px;">
+                        <strong>${outlet.name}:</strong> <span style="color:${badgeColor}; font-weight:700; text-transform:uppercase;">${sub.status}</span>
+                    </div>`;
+                });
+
+                feedHTML += `
+                <tr>
+                    <td style="font-weight:800; color:var(--navy);">${o.id}</td>
+                    <td>${new Date(o.createdAt).toLocaleDateString()} ${new Date(o.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</td>
+                    <td>
+                        <strong>${o.customer.name}</strong>
+                        <div style="font-size:10px; color:var(--text-light);">${o.customer.phone}</div>
+                    </td>
+                    <td><span style="font-weight:600;">${o.isDelivery ? '🚴 Delivery' : '🛍️ Takeout'}</span></td>
+                    <td>${splitsHTML}</td>
+                    <td style="font-weight:800; color:var(--orange);">₦${o.total.toLocaleString()}</td>
+                    <td><span class="status-badge success">${o.paymentStatus}</span></td>
+                    <td>
+                        <button class="admin-btn secondary" style="padding: 6px 12px; font-size:11px;" onclick="openDrillModal('${o.id}')">Drill Down</button>
+                    </td>
+                </tr>`;
+            });
+            feedBody.innerHTML = allOrders.length === 0
+                ? '<tr><td colspan="8" style="text-align:center; padding:30px; color:var(--text-light);">No active transactions in platform feed</td></tr>'
+                : feedHTML;
+
+            // Outlets Remote switches list
+            const remoteList = document.getElementById('outlet-remotes-list');
+            let remotesHTML = '';
+            simState.outlets.forEach(o => {
+                remotesHTML += `
+                <div class="remote-outlet-card">
+                    <div>
+                        <span style="font-size: 20px; margin-right: 8px;">${o.icon}</span>
+                        <strong style="font-size:15px; color:var(--navy);">${o.name}</strong>
+                        <div style="font-size:11px; color:var(--text-light); margin-top:2px;">Sub-account: <code>${o.subAccount || `mom_sub_${o.name.toLowerCase()}_12`}</code></div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:16px;">
+                        <span style="font-size:12px; font-weight:800; color:${o.isOnline ? 'var(--green)' : 'var(--red)'};">
+                            ${o.isOnline ? 'ONLINE & TRADING' : 'REMOTELY CLOSED'}
+                        </span>
+                        <label class="switch">
+                            <input type="checkbox" ${o.isOnline ? 'checked' : ''} onchange="remoteToggleOutlet(${o.id}, this.checked)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>`;
+            });
+            remoteList.innerHTML = remotesHTML;
+
+            // Settlements matrix rendering
+            const settleBody = document.getElementById('settlements-table-body');
+            let settleHTML = '';
+            
+            simState.outlets.forEach(o => {
+                let compSubOrders = 0;
+                let grossVol = 0;
+                
+                Object.values(simState.orders).forEach(order => {
+                    const sub = order.subOrders[o.id];
+                    // completed or collected/ready suborders
+                    if (sub && (sub.status === 'ready' || sub.status === 'collected')) {
+                        compSubOrders++;
+                        sub.items.forEach(itm => {
+                            grossVol += (itm.item.price + itm.modPrice) * itm.qty;
+                        });
+                    }
+                });
+
+                let comm = Math.round(grossVol * 0.15);
+                let net = grossVol - comm;
+                
+                // Get settlement status from global list
+                const isSettled = simState.settlements && simState.settlements[o.id] === 'settled';
+
+                settleHTML += `
+                <tr>
+                    <td><strong>${o.icon} ${o.name}</strong></td>
+                    <td><code>${o.subAccount || `mom_sub_${o.name.toLowerCase()}_12`}</code></td>
+                    <td style="font-weight:700; text-align:center;">${compSubOrders}</td>
+                    <td style="font-weight:700;">₦${grossVol.toLocaleString()}</td>
+                    <td style="color:var(--red);">₦${comm.toLocaleString()}</td>
+                    <td style="color:var(--green); font-weight:800;">₦${net.toLocaleString()}</td>
+                    <td>
+                        <span class="status-badge ${isSettled ? 'success' : 'pending'}">${isSettled ? 'Settled' : 'Pending Approval'}</span>
+                    </td>
+                    <td>
+                        ${isSettled 
+                            ? `<button class="admin-btn secondary" disabled style="padding:6px 12px; font-size:11px; opacity:0.5;">Payout Complete</button>`
+                            : `<button class="admin-btn primary" style="padding:6px 12px; font-size:11px;" onclick="approvePayout(${o.id})">Approve Settlement</button>`
+                        }
+                    </td>
+                </tr>`;
+            });
+            settleBody.innerHTML = settleHTML;
+
+            // Sync Drilldown modal if open
+            if (selectedDrillOrderId) {
+                renderOrderDrillDetails(selectedDrillOrderId);
+            }
+        }
+
+        // Remote override switches
+        function remoteToggleOutlet(outletId, checked) {
+            broadcastAction('TOGGLE_OUTLINE', { outletId: outletId, isOnline: checked });
+        }
+
+        // Adjust charges
+        function saveFeesConfig() {
+            const comm = parseFloat(document.getElementById('cfg-commission').value);
+            const vat = parseFloat(document.getElementById('cfg-vat').value);
+            const fee = parseFloat(document.getElementById('cfg-fee').value);
+
+            if (isNaN(comm) || isNaN(vat) || isNaN(fee)) {
+                alert('All rates are required.');
+                return;
+            }
+
+            broadcastAction('UPDATE_FEES_CONFIG', {
+                commissionRate: comm,
+                vatRate: vat,
+                deliveryFee: fee
+            });
+            alert('Platform charges updated successfully! Applied to new transactions.');
+        }
+
+        // Payout settlement approvals
+        function approvePayout(outletId) {
+            const o = simState.outlets.find(out => out.id === outletId);
+            if (confirm(`Approve settlement payout routing to ${o.name}'s Moment registered sub-account? This logs a payout reference.`)) {
+                broadcastAction('APPROVE_SETTLEMENT', { outletId: outletId });
+                alert(`Settlement payout for ${o.name} successfully approved & funded!`);
+            }
+        }
+
+        function simulateExportCSV() {
+            alert("Settlements Report successfully reconciled! Triggering simulated PDF/CSV export containinggross, commissions, and payout references.");
+        }
+
+        // ── DRILL DOWN DETAILS ──
+        function openDrillModal(orderId) {
+            selectedDrillOrderId = orderId;
+            renderOrderDrillDetails(orderId);
+            document.getElementById('order-drill-modal').classList.add('active');
+        }
+
+        function closeDrillModal() {
+            selectedDrillOrderId = null;
+            document.getElementById('order-drill-modal').classList.remove('active');
+        }
+
+        function renderOrderDrillDetails(orderId) {
+            const order = simState.orders[orderId];
+            if (!order) return;
+
+            document.getElementById('drill-header').textContent = `Order #${order.id}`;
+            document.getElementById('drill-cust-name').textContent = order.customer.name;
+            document.getElementById('drill-cust-email').textContent = order.customer.email;
+            document.getElementById('drill-cust-address').textContent = order.deliveryAddress;
+            document.getElementById('drill-pay-method').textContent = `${order.paymentMethod.toUpperCase()} Transaction`;
+            
+            // Build split ledger nodes visualization
+            let splitsHTML = '';
+            let subtotal = 0;
+            
+            Object.values(order.subOrders).forEach(sub => {
+                const outlet = simState.outlets.find(o => o.id === sub.outletId);
+                let outletTotal = 0;
+                sub.items.forEach(itm => {
+                    outletTotal += (itm.item.price + itm.modPrice) * itm.qty;
+                });
+                subtotal += outletTotal;
+
+                // Split routing calculation
+                let commission = Math.round(outletTotal * 0.15);
+                let netOut = outletTotal - commission;
+
+                splitsHTML += `
+                <div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:12px;">
+                    <div style="display:flex; justify-content:space-between; font-weight:800; font-size:12px; color:var(--navy); border-bottom:1px solid #f1f5f9; padding-bottom:6px; margin-bottom:6px;">
+                        <span>${outlet.icon} ${outlet.name} Sub-Order</span>
+                        <span style="color:var(--orange);">Subtotal: ₦${outletTotal.toLocaleString()}</span>
+                    </div>
+                    <div style="font-size:11px; display:flex; flex-direction:column; gap:4px; color:var(--text-light);">
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>Moment Account: <code>${outlet.subAccount || `mom_sub_${outlet.name.toLowerCase()}_12`}</code></span>
+                            <span style="color:var(--green); font-weight:700;">Payout (85%): ₦${netOut.toLocaleString()}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between;">
+                            <span>Platform Fee: <code>RSC_MAIN_WALLET</code></span>
+                            <span style="color:var(--red); font-weight:700;">Commission (15%): ₦${commission.toLocaleString()}</span>
+                        </div>
+                    </div>
+                </div>`;
+            });
+
+            // Platform aggregate split node
+            let platformVat = order.vat;
+            let platformDeliv = order.deliveryFee;
+
+            splitsHTML += `
+            <div style="background:var(--light); border:1px dashed var(--blue-500); border-radius:8px; padding:12px;">
+                <div style="font-weight:800; font-size:12px; color:var(--navy); display:flex; justify-content:space-between; border-bottom:1px dashed rgba(0,0,0,0.1); padding-bottom:6px; margin-bottom:6px;">
+                    <span>RSC Platform Surpluses</span>
+                    <span>VAT + Delivery</span>
+                </div>
+                <div style="font-size:11px; display:flex; flex-direction:column; gap:4px; color:var(--text-light);">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Value Added Tax (7.5%):</span>
+                        <span style="font-weight:700; color:var(--navy);">₦${platformVat.toLocaleString()}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>Delivery Logistics Flat:</span>
+                        <span style="font-weight:700; color:var(--navy);">₦${platformDeliv.toLocaleString()}</span>
+                    </div>
+                </div>
+            </div>`;
+
+            document.getElementById('drill-split-viz').innerHTML = splitsHTML;
+        }
+
+        function triggerRefundFlow() {
+            if (confirm("Proceed to route a full customer refund back through Moment Gateway? Reversal ledger entry will be logged.")) {
+                broadcastAction('REFUND_ORDER', { orderId: selectedDrillOrderId });
+                closeDrillModal();
+                alert("Refund request dispatched! Customer has been notified and balance is updated.");
+            }
+        }
+
+        // Onboard outlet
+        function openAddOutletModal() {
+            document.getElementById('add-outlet-modal').classList.add('active');
+        }
+        function closeAddOutletModal() {
+            document.getElementById('add-outlet-modal').classList.remove('active');
+        }
+        function submitOnboardOutlet() {
+            const name = document.getElementById('add-out-name').value.trim();
+            const emoji = document.getElementById('add-out-emoji').value.trim();
+            const cuisine = document.getElementById('add-out-cuisine').value.trim();
+            const subAcct = document.getElementById('add-out-subacct').value.trim();
+
+            if (!name || !cuisine) {
+                alert('Name and cuisines are required.');
+                return;
+            }
+
+            broadcastAction('ONBOARD_OUTLET', {
+                name: name,
+                icon: emoji || '🍳',
+                cuisine: cuisine,
+                subAccount: subAcct || `mom_sub_${name.toLowerCase()}_${Math.floor(Math.random()*1000)}`
+            });
+
+            document.getElementById('add-out-name').value = '';
+            document.getElementById('add-out-cuisine').value = '';
+            closeAddOutletModal();
+            alert(`Brand ${name} successfully configured in split payment registry!`);
+        }
+
+        // Promotions
+        function togglePromoTime(val) {
+            document.getElementById('promo-time-field').style.display = val === 'later' ? 'block' : 'none';
+        }
+        function resetPromoForm() {
+            document.getElementById('promo-title').value = '';
+            document.getElementById('promo-body').value = '';
+        }
+        function sendPromotion() {
+            const title = document.getElementById('promo-title').value.trim();
+            const body = document.getElementById('promo-body').value.trim();
+            const isScheduled = document.getElementById('promo-schedule').value === 'later';
+            const time = document.getElementById('promo-time-field').value;
+
+            if (!title || !body) {
+                alert('Title and body are required.');
+                return;
+            }
+
+            if (isScheduled && !time) {
+                alert('Please select a future schedule date/time.');
+                return;
+            }
+
+            broadcastAction('SEND_PROMO_NOTIFICATION', {
+                title: title,
+                body: body,
+                scheduled: isScheduled ? time : null
+            });
+
+            resetPromoForm();
+            alert(isScheduled ? 'Campaign scheduled successfully!' : 'Campaign push notifications broadcasted immediately!');
+        }
+    </script>
+</body>
+</html>

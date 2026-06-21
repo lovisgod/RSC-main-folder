@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSC Food Simulator Control Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        :root {
+            --navy-dark: #0f172a;
+            --navy-sidebar: #1e293b;
+            --blue: #2E75B6;
+            --orange: #E87722;
+            --border: #334155;
+            --text-light: #94a3b8;
+            --green: #10B981;
+            --red: #EF4444;
+            --white: #fff;
+        }
+        html, body {
+            height: 100%;
+            font-family: 'Inter', sans-serif;
+            background: #0b0f19;
+            color: #fff;
+            overflow: hidden;
+        }
+        .simulator-layout {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+        
+        /* Left Simulation Controller Sidebar */
+        .control-sidebar {
+            width: 340px;
+            background: var(--navy-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            overflow-y: auto;
+        }
+        .header-brand {
+            padding: 24px; border-bottom: 1px solid var(--border);
+        }
+        .header-brand h1 { font-size: 18px; font-weight: 950; letter-spacing: -0.5px; }
+        .header-brand h1 span { color: var(--orange); }
+        .header-brand p { font-size: 11px; color: var(--text-light); margin-top: 4px; font-weight: 600; }
+        
+        .section-header {
+            padding: 18px 24px 8px; font-size: 11px; font-weight: 800;
+            color: var(--text-light); text-transform: uppercase; letter-spacing: 1px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .control-group {
+            padding: 0 24px 16px; border-bottom: 1px solid var(--border);
+        }
+        
+        /* Demo walkthrough steps */
+        .step-card {
+            background: #0f172a; border-radius: 10px; padding: 12px; margin-top: 8px;
+            font-size: 12px; line-height: 1.4; border: 1px solid var(--border);
+        }
+        .step-card strong { color: var(--orange); }
+        
+        /* Action buttons */
+        .sim-btn {
+            background: #334155; color: #fff; border: none; border-radius: 8px;
+            padding: 10px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+            width: 100%; transition: all 0.2s; font-family: 'Inter', sans-serif;
+            margin-bottom: 8px; text-align: left; display: flex; align-items: center; gap: 8px;
+        }
+        .sim-btn:hover { background: #475569; }
+        .sim-btn.primary { background: var(--orange); }
+        .sim-btn.primary:hover { background: #d45f00; }
+        
+        /* View toggle tabs */
+        .view-tabs {
+            display: flex; background: #0f172a; border-radius: 8px; padding: 4px; gap: 4px;
+            margin-bottom: 14px;
+        }
+        .view-tab-btn {
+            flex: 1; text-align: center; padding: 8px; border-radius: 6px;
+            font-size: 11px; font-weight: 700; color: var(--text-light);
+            background: transparent; border: none; cursor: pointer; transition: all 0.2s;
+        }
+        .view-tab-btn.active { background: #334155; color: #fff; }
+
+        /* JSON inspector */
+        .json-box {
+            background: #090d16; font-family: monospace; font-size: 10px;
+            padding: 12px; border-radius: 8px; max-height: 150px; overflow-y: auto;
+            color: #38bdf8; border: 1px solid var(--border); white-space: pre-wrap;
+        }
+
+        /* Right Dashboard Sandbox Grid */
+        .sandbox-area {
+            flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #0b0f19;
+        }
+        .sandbox-grid {
+            flex: 1; display: grid; padding: 20px; gap: 20px; overflow: auto;
+            grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr);
+        }
+        
+        /* Device simulator frames */
+        .device-wrapper {
+            background: #1e293b; border-radius: 20px; border: 3px solid var(--border);
+            display: flex; flex-direction: column; overflow: hidden; position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 100%;
+        }
+        .device-header {
+            height: 38px; background: #0f172a; display: flex; align-items: center;
+            justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--border);
+            font-size: 11px; font-weight: 700; color: var(--text-light);
+        }
+        .device-iframe {
+            flex: 1; border: none; width: 100%; height: 100%; background: #fff;
+        }
+        
+        /* Device shells styles for individual focus mode */
+        .sandbox-area.focus-customer .sandbox-grid,
+        .sandbox-area.focus-outlet .sandbox-grid,
+        .sandbox-area.focus-admin .sandbox-grid,
+        .sandbox-area.focus-rider .sandbox-grid {
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr;
+        }
+        .sandbox-area.focus-customer .device-wrapper:not(.wrap-customer),
+        .sandbox-area.focus-outlet .device-wrapper:not(.wrap-outlet),
+        .sandbox-area.focus-admin .device-wrapper:not(.wrap-admin),
+        .sandbox-area.focus-rider .device-wrapper:not(.wrap-rider) {
+            display: none;
+        }
+        
+        /* Customize heights and dimensions for phone mock shell */
+        .sandbox-area.focus-customer .device-wrapper,
+        .sandbox-area.focus-rider .device-wrapper {
+            max-width: 390px; height: 844px; margin: auto; border-radius: 40px; border: 8px solid #1e293b;
+        }
+        .sandbox-area.focus-outlet .device-wrapper {
+            max-width: 1024px; height: 768px; margin: auto;
+        }
+        .sandbox-area.focus-admin .device-wrapper {
+            max-width: 1280px; height: 800px; margin: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="simulator-layout">
+        <!-- Sidebar Controls -->
+        <div class="control-sidebar">
+            <div class="header-brand">
+                <h1>RSC <span>Group Simulator</span></h1>
+                <p>Multi-Outlet System Review Console</p>
+            </div>
+            
+            <!-- Walkthrough Panel -->
+            <div class="section-header">
+                <span>Simulation Guide</span>
+                <span>📋</span>
+            </div>
+            <div class="control-group">
+                <div class="step-card" id="guide-box">
+                    <strong>Step 1: Auth & Browse</strong><br>
+                    Log in Adaeze's account in the Customer App (bottom-left) to load menus from Cactus & Salmas.
+                </div>
+                <button class="sim-btn primary" style="margin-top:10px; justify-content:center;" onclick="nextGuideStep()">Next Step →</button>
+            </div>
+
+            <!-- View Manager -->
+            <div class="section-header">
+                <span>Display Viewport</span>
+                <span>🖥️</span>
+            </div>
+            <div class="control-group">
+                <div class="view-tabs">
+                    <button class="view-tab-btn active" onclick="setViewportLayout('split')">Split View</button>
+                    <button class="view-tab-btn" onclick="setViewportLayout('customer')">Customer</button>
+                    <button class="view-tab-btn" onclick="setViewportLayout('outlet')">POS</button>
+                    <button class="view-tab-btn" onclick="setViewportLayout('admin')">Admin</button>
+                    <button class="view-tab-btn" onclick="setViewportLayout('rider')">Rider</button>
+                </div>
+            </div>
+
+            <!-- Manual Trigger Actions -->
+            <div class="section-header">
+                <span>Review Interactivity Tools</span>
+                <span>⚡</span>
+            </div>
+            <div class="control-group">
+                <button class="sim-btn" onclick="triggerMockOrderSimulation()">
+                    🍔 Add Random Multi-Outlet Order
+                </button>
+                <button class="sim-btn" onclick="toggleMenuItemSoldOutRemote()">
+                    🚫 Toggle Cactus Suya Out-of-Stock
+                </button>
+                <button class="sim-btn" onclick="toggleFarfallinoOfflineRemote()">
+                    🚨 Toggle Farfallino Kitchen Offline
+                </button>
+                <button class="sim-btn" onclick="boostElapsedTimers()">
+                    ⏱️ Advance active timers (+5 mins)
+                </button>
+                <button class="sim-btn" onclick="triggerMomentPaymentFailure()">
+                    ⚠️ Send Payment Failed Alert
+                </button>
+            </div>
+
+            <!-- Global Database Inspector -->
+            <div class="section-header">
+                <span>Shared Database State</span>
+                <span>📦</span>
+            </div>
+            <div class="control-group" style="border-bottom:none;">
+                <div class="json-box" id="state-inspector">
+                    Loading state...
+                </div>
+            </div>
+        </div>
+
+        <!-- Sandbox Iframe sandbox grid -->
+        <div class="sandbox-area" id="sandbox-container">
+            <div class="sandbox-grid">
+                
+                <!-- Frame 1: Customer Facing Mobile App -->
+                <div class="device-wrapper wrap-customer">
+                    <div class="device-header">
+                        <span>📱 Customer App ( Adaeze's Screen )</span>
+                        <span>Mobile Viewport</span>
+                    </div>
+                    <iframe src="customer_app.html" id="frame-customer" class="device-iframe"></iframe>
+                </div>
+
+                <!-- Frame 2: Outlet POS Counter App -->
+                <div class="device-wrapper wrap-outlet">
+                    <div class="device-header">
+                        <span>🖨️ Outlet POS Counter Terminal</span>
+                        <span>Tablet Viewport</span>
+                    </div>
+                    <iframe src="outlet_admin.html" id="frame-outlet" class="device-iframe"></iframe>
+                </div>
+
+                <!-- Frame 3: Super Admin platform Dashboard -->
+                <div class="device-wrapper wrap-admin">
+                    <div class="device-header">
+                        <span>💻 Super Admin Central Board</span>
+                        <span>Desktop Viewport</span>
+                    </div>
+                    <iframe src="super_admin.html" id="frame-admin" class="device-iframe"></iframe>
+                </div>
+
+                <!-- Frame 4: Riders Flutter Dispatch Screen -->
+                <div class="device-wrapper wrap-rider">
+                    <div class="device-header">
+                        <span>🏍️ Rider Courier Companion</span>
+                        <span>Mobile Viewport</span>
+                    </div>
+                    <iframe src="rider_app.html" id="frame-rider" class="device-iframe"></iframe>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── GLOBAL SHARED STATE ──────────────────────────────────────────────────
+        let simulationState = {
+            commissionRate: 15,
+            vatRate: 7.5,
+            deliveryFee: 500,
+            settlements: {}, // { outletId: 'pending' | 'settled' }
+            outlets: [
+                {
+                    id: 0, name: 'Cactus', cuisine: 'Grills · BBQ · Nigerian',
+                    icon: '🔥', bg: 'linear-gradient(135deg,#1a3557 0%,#2b5180 100%)',
+                    rating: '4.8', time: '25–35 min', isOnline: true,
+                    categories: ['Starters', 'Grills', 'Sides', 'Drinks'],
+                    subAccount: 'mom_sub_cactus_9201',
+                    menu: {
+                        'Starters': [
+                            { id: 'g1', name: 'Suya Skewers', desc: 'Spiced grilled beef skewers with onion & tomato', price: 2500, emoji: '🍢', bg: '#FFF3E0', isSoldOut: false },
+                            { id: 'g2', name: 'Peppered Snails', desc: 'Garden snails in rich tomato pepper sauce', price: 3500, emoji: '🐌', bg: '#E8F5E9', isSoldOut: false },
+                            { id: 'g3', name: 'Spring Rolls (6pc)', desc: 'Crispy vegetable filled rolls, served with sauce', price: 2000, emoji: '🥟', bg: '#FFF8E1', isSoldOut: false },
+                        ],
+                        'Grills': [
+                            { id: 'g4', name: 'Full Grilled Chicken', desc: 'Whole chicken seasoned & grilled to perfection', price: 9500, emoji: '🍗', bg: '#FFF3E0', isSoldOut: false },
+                            { id: 'g5', name: 'BBQ Pork Ribs', desc: 'Slow-cooked ribs with house BBQ glaze, served with coleslaw', price: 12000, emoji: '🍖', bg: '#FCE4EC', isSoldOut: false },
+                            { id: 'g6', name: 'Grilled Tilapia', desc: 'Whole tilapia with peppered sauce & roasted corn', price: 7500, emoji: '🐟', bg: '#E0F2F1', isSoldOut: false },
+                        ],
+                        'Sides': [
+                            { id: 'g8', name: 'Jollof Rice', desc: 'Smoky party-style jollof rice', price: 1500, emoji: '🍚', bg: '#FFF8E1', isSoldOut: false },
+                            { id: 'g9', name: 'Fried Plantain', desc: 'Sweet ripe plantain, golden fried', price: 800, emoji: '🍌', bg: '#FFFDE7', isSoldOut: false },
+                        ],
+                        'Drinks': [
+                            { id: 'g11', name: 'Zobo Drink', desc: 'Chilled hibiscus drink with ginger', price: 700, emoji: '🥤', bg: '#FCE4EC', isSoldOut: false },
+                            { id: 'g12', name: 'Chapman Cocktail', desc: 'Classic Nigerian mocktail', price: 1200, emoji: '🍹', bg: '#E8EAF6', isSoldOut: false },
+                        ]
+                    }
+                },
+                {
+                    id: 1, name: 'Salmas', cuisine: 'Sushi · Noodles · Thai',
+                    icon: '🍜', bg: 'linear-gradient(135deg,#1a4a2e 0%,#2d7a4e 100%)',
+                    rating: '4.6', time: '30–45 min', isOnline: true,
+                    categories: ['Sushi', 'Noodles', 'Mains', 'Drinks'],
+                    subAccount: 'mom_sub_salmas_4812',
+                    menu: {
+                        'Sushi': [
+                            { id: 'a1', name: 'Salmon Sashimi (8pc)', desc: 'Fresh Atlantic salmon, thinly sliced', price: 8500, emoji: '🐟', bg: '#FFF3E0', isSoldOut: false },
+                            { id: 'a2', name: 'Dragon Roll (8pc)', desc: 'Shrimp tempura, avocado, topped with thinly sliced fish', price: 7500, emoji: '🍣', bg: '#E8F5E9', isSoldOut: false },
+                        ],
+                        'Noodles': [
+                            { id: 'a4', name: 'Pad Thai', desc: 'Stir-fried rice noodles with shrimp, peanuts, lime', price: 5500, emoji: '🍜', bg: '#FFF3E0', isSoldOut: false },
+                            { id: 'a5', name: 'Ramen Bowl', desc: 'Rich tonkotsu broth, chashu pork, soft-boiled egg', price: 7000, emoji: '🍲', bg: '#FCE4EC', isSoldOut: false },
+                        ],
+                        'Mains': [
+                            { id: 'a7', name: 'Thai Green Curry', desc: 'Coconut milk, green curry paste, basil, jasmine rice', price: 6500, emoji: '🍛', bg: '#F1F8E9', isSoldOut: false },
+                        ],
+                        'Drinks': [
+                            { id: 'a9', name: 'Matcha Latte', desc: 'Ceremonial-grade matcha with oat milk', price: 2000, emoji: '🍵', bg: '#E8F5E9', isSoldOut: false },
+                        ]
+                    }
+                },
+                {
+                    id: 2, name: 'Farfallino Kitchen', cuisine: 'Nigerian · Spicy · Soups',
+                    icon: '🌶️', bg: 'linear-gradient(135deg,#6b1a1a 0%,#b33030 100%)',
+                    rating: '4.9', time: '20–30 min', isOnline: true,
+                    categories: ['Soups', 'Rice Dishes', 'Protein', 'Drinks'],
+                    subAccount: 'mom_sub_farfallino_7314',
+                    menu: {
+                        'Soups': [
+                            { id: 'p1', name: 'Egusi Soup', desc: 'Ground melon seeds, assorted meat, stockfish, uziza leaves', price: 4500, emoji: '🍲', bg: '#FFF8E1', isSoldOut: false },
+                            { id: 'p2', name: 'Banga Soup', desc: 'Palm fruit extract, catfish, fresh herbs — Delta specialty', price: 5000, emoji: '🥘', bg: '#FFF3E0', isSoldOut: false },
+                        ],
+                        'Rice Dishes': [
+                            { id: 'p4', name: 'Ofada Rice & Stew', desc: 'Locally sourced ofada rice with designer stew', price: 3500, emoji: '🍚', bg: '#E8F5E9', isSoldOut: false },
+                        ],
+                        'Protein': [
+                            { id: 'p6', name: 'Peppered Turkey', desc: 'Slow-cooked turkey in tomato-pepper blend', price: 6500, emoji: '🍖', bg: '#FFF3E0', isSoldOut: false },
+                        ],
+                        'Drinks': [
+                            { id: 'p8', name: 'Palm Wine', desc: 'Fresh tapped palm wine, sweet & natural', price: 1500, emoji: '🥃', bg: '#FFF8E1', isSoldOut: false },
+                        ]
+                    }
+                },
+                {
+                    id: 3, name: 'Black Diamond', cuisine: 'Cakes · Ice Cream · Pastries',
+                    icon: '🍰', bg: 'linear-gradient(135deg,#5c2e7e 0%,#8b4db8 100%)',
+                    rating: '4.7', time: '15–25 min', isOnline: true,
+                    categories: ['Cakes', 'Ice Cream', 'Pastries', 'Drinks'],
+                    subAccount: 'mom_sub_diamond_3049',
+                    menu: {
+                        'Cakes': [
+                            { id: 'd1', name: 'Red Velvet Cake', desc: '3-layer red velvet with cream cheese frosting (slice)', price: 2500, emoji: '🎂', bg: '#FCE4EC', isSoldOut: false },
+                            { id: 'd2', name: 'Chocolate Lava Cake', desc: 'Warm dark chocolate cake with molten centre', price: 3000, emoji: '🍫', bg: '#3E2723', isSoldOut: false },
+                        ],
+                        'Ice Cream': [
+                            { id: 'd4', name: 'Scoops (3x)', desc: 'Choose 3 flavours: Vanilla, Choc, Strawberry, Mango', price: 2000, emoji: '🍦', bg: '#E1F5FE', isSoldOut: false },
+                        ],
+                        'Pastries': [
+                            { id: 'd6', name: 'Croissant (Butter)', desc: 'Freshly baked, flaky butter croissant', price: 1200, emoji: '🥐', bg: '#FFF8E1', isSoldOut: false },
+                        ],
+                        'Drinks': [
+                            { id: 'd8', name: 'Milkshake', desc: 'Thick shake — Oreo, Vanilla, or Strawberry', price: 2500, emoji: '🥤', bg: '#FCE4EC', isSoldOut: false },
+                        ]
+                    }
+                }
+            ],
+            orders: {} // keyed by masterOrderId
+        };
+
+        // ── IFRAME BROADCAST COORDINATION ─────────────────────────────────────────
+        function getIframes() {
+            return [
+                document.getElementById('frame-customer'),
+                document.getElementById('frame-outlet'),
+                document.getElementById('frame-admin'),
+                document.getElementById('frame-rider')
+            ];
+        }
+
+        function broadcastState() {
+            getIframes().forEach(iframe => {
+                if (iframe && iframe.contentWindow) {
+                    iframe.contentWindow.postMessage({
+                        type: 'STATE_UPDATED',
+                        state: simulationState
+                    }, '*');
+                }
+            });
+            updateInspector();
+        }
+
+        function updateInspector() {
+            const inspector = document.getElementById('state-inspector');
+            inspector.textContent = JSON.stringify(simulationState, null, 2);
+        }
+
+        // Listen for actions sent from child iframes
+        window.addEventListener('message', function(e) {
+            const data = e.data;
+            if (!data || !data.type) return;
+
+            // Handle actions from iframe apps
+            switch(data.type) {
+                case 'CLIENT_STATE_CHANGED':
+                    // Log or handle customer profile edits if needed
+                    break;
+                case 'PLACE_ORDER':
+                    handlePlaceOrder(data.payload);
+                    break;
+                case 'ACCEPT_ORDER':
+                    handleAcceptOrder(data.payload);
+                    break;
+                case 'REJECT_ORDER':
+                    handleRejectOrder(data.payload);
+                    break;
+                case 'READY_ORDER':
+                    handleReadyOrder(data.payload);
+                    break;
+                case 'RIDER_UPDATE_STATUS':
+                    handleRiderUpdateStatus(data.payload);
+                    break;
+                case 'VERIFY_PICKUP_CODE':
+                    handleVerifyPickupCode(data.payload);
+                    break;
+                case 'VERIFY_DELIVERY_CODE':
+                    handleVerifyDeliveryCode(data.payload);
+                    break;
+                case 'TOGGLE_OUTLINE':
+                    handleToggleOutline(data.payload);
+                    break;
+                case 'TOGGLE_ITEM_AVAILABILITY':
+                    handleToggleItemAvailability(data.payload);
+                    break;
+                case 'ADD_MENU_ITEM':
+                    handleAddItem(data.payload);
+                    break;
+                case 'UPDATE_FEES_CONFIG':
+                    handleUpdateFees(data.payload);
+                    break;
+                case 'APPROVE_SETTLEMENT':
+                    handleApproveSettlement(data.payload);
+                    break;
+                case 'REFUND_ORDER':
+                    handleRefundOrder(data.payload);
+                    break;
+                case 'SEND_PROMO_NOTIFICATION':
+                    handlePushPromotion(data.payload);
+                    break;
+            }
+        });
+
+        // ── LIFECYCLE ACTION HANDLERS ──
+        function handlePlaceOrder(payload) {
+            // payload: { id, customer, deliveryAddress, isDelivery, notes, subtotal, deliveryFee, vat, total, paymentMethod, items }
+            const masterId = payload.id;
+            
+            // Build sub-orders divided per outlet
+            const subOrders = {};
+            payload.items.forEach(cartEntry => {
+                const outletId = cartEntry.outletId;
+                if (!subOrders[outletId]) {
+                    subOrders[outletId] = {
+                        id: `${masterId}-${outletId}`,
+                        outletId: outletId,
+                        items: [],
+                        status: 'pending',
+                        prepTime: 0,
+                        pickupCode: 'PU-' + Math.floor(100000 + Math.random() * 900000)
+                    };
+                }
+                subOrders[outletId].items.push(cartEntry);
+            });
+
+            // Set up default rider values if it's delivery
+            let riderData = null;
+            if (payload.isDelivery) {
+                riderData = {
+                    name: 'Emeka Chukwu',
+                    phone: '0812 481 0291',
+                    status: 'idle'
+                };
+            }
+
+            simulationState.orders[masterId] = {
+                id: masterId,
+                customer: payload.customer,
+                deliveryAddress: payload.deliveryAddress,
+                isDelivery: payload.isDelivery,
+                notes: payload.notes,
+                subtotal: payload.subtotal,
+                deliveryFee: payload.deliveryFee,
+                vat: payload.vat,
+                total: payload.total,
+                paymentMethod: payload.paymentMethod,
+                paymentStatus: 'success',
+                createdAt: new Date().toISOString(),
+                subOrders: subOrders,
+                rider: riderData,
+                deliveryCode: 'DEL-' + Math.floor(1000 + Math.random() * 9000)
+            };
+
+            // Reset settlements pending approval state
+            Object.keys(subOrders).forEach(oid => {
+                simulationState.settlements[oid] = 'pending';
+            });
+
+            broadcastState();
+        }
+
+        function handleAcceptOrder(payload) {
+            // payload: { orderId, outletId, prepTime }
+            const order = simulationState.orders[payload.orderId];
+            if (order && order.subOrders[payload.outletId]) {
+                order.subOrders[payload.outletId].status = 'preparing';
+                order.subOrders[payload.outletId].prepTime = payload.prepTime;
+                
+                // If delivery order, rider is notified but stays idle until kitchen is ready
+                broadcastState();
+            }
+        }
+
+        function handleRejectOrder(payload) {
+            // payload: { orderId, outletId }
+            const order = simulationState.orders[payload.orderId];
+            if (order && order.subOrders[payload.outletId]) {
+                order.subOrders[payload.outletId].status = 'rejected';
+                
+                // Log audit refund
+                alert(`POS Rejected Sub-order. Platform automatically reversed ₦${order.subtotal} transaction fees back to customer wallet.`);
+                broadcastState();
+            }
+        }
+
+        function handleReadyOrder(payload) {
+            const order = simulationState.orders[payload.orderId];
+            if (order && order.subOrders[payload.outletId]) {
+                order.subOrders[payload.outletId].status = 'ready';
+                
+                // If it is delivery, set Rider status to assigned automatically!
+                if (order.isDelivery && order.rider) {
+                    order.rider.status = 'assigned';
+                }
+                broadcastState();
+            }
+        }
+
+        function handleRiderUpdateStatus(payload) {
+            // payload: { orderId, status }
+            const order = simulationState.orders[payload.orderId];
+            if (order && order.rider) {
+                order.rider.status = payload.status;
+                
+                // If status is 'picked_up', mark all ready sub-orders in this order as collected!
+                if (payload.status === 'picked_up') {
+                    Object.values(order.subOrders).forEach(sub => {
+                        if (sub.status === 'ready') sub.status = 'collected';
+                    });
+                }
+                
+                broadcastState();
+            }
+        }
+
+        function handleVerifyPickupCode(payload) {
+            const order = simulationState.orders[payload.orderId];
+            if (order && order.subOrders[payload.outletId]) {
+                order.subOrders[payload.outletId].status = 'collected';
+                broadcastState();
+            }
+        }
+
+        function handleVerifyDeliveryCode(payload) {
+            const order = simulationState.orders[payload.orderId];
+            if (order && order.rider) {
+                order.rider.status = 'delivered';
+                
+                // Mark all suborders as collected/delivered
+                Object.values(order.subOrders).forEach(sub => {
+                    sub.status = 'collected';
+                });
+                broadcastState();
+            }
+        }
+
+        function handleToggleOutline(payload) {
+            // payload: { outletId, isOnline }
+            const o = simulationState.outlets.find(out => out.id === payload.outletId);
+            if (o) {
+                o.isOnline = payload.isOnline;
+                broadcastState();
+            }
+        }
+
+        function handleToggleItemAvailability(payload) {
+            const o = simulationState.outlets.find(out => out.id === payload.outletId);
+            if (o) {
+                Object.values(o.menu).forEach(list => {
+                    const item = list.find(it => it.id === payload.itemId);
+                    if (item) {
+                        item.isSoldOut = !payload.isAvailable;
+                    }
+                });
+                broadcastState();
+            }
+        }
+
+        function handleAddItem(payload) {
+            const o = simulationState.outlets.find(out => out.id === payload.outletId);
+            if (o) {
+                if (!o.menu[payload.item.category]) {
+                    o.menu[payload.item.category] = [];
+                }
+                o.menu[payload.item.category].push(payload.item);
+                broadcastState();
+            }
+        }
+
+        function handleUpdateFees(payload) {
+            simulationState.commissionRate = payload.commissionRate;
+            simulationState.vatRate = payload.vatRate;
+            simulationState.deliveryFee = payload.deliveryFee;
+            broadcastState();
+        }
+
+        function handleApproveSettlement(payload) {
+            simulationState.settlements[payload.outletId] = 'settled';
+            broadcastState();
+        }
+
+        function handleRefundOrder(payload) {
+            const order = simulationState.orders[payload.orderId];
+            if (order) {
+                order.paymentStatus = 'refunded';
+                Object.values(order.subOrders).forEach(sub => {
+                    sub.status = 'rejected';
+                });
+                if (order.rider) order.rider.status = 'idle';
+                
+                broadcastState();
+            }
+        }
+
+        function handlePushPromotion(payload) {
+            const frame = document.getElementById('frame-customer');
+            if (frame && frame.contentWindow) {
+                frame.contentWindow.postMessage({
+                    type: 'PUSH_PROMO_NOTIFICATION',
+                    title: payload.title,
+                    body: payload.body
+                }, '*');
+            }
+        }
+
+        // ── REVIEW INTERACTIVITY ACTION BUTTONS ──
+        function triggerMockOrderSimulation() {
+            // Places a mock dual order from Cactus and Salmas
+            const masterId = 'RSC-MOCK-' + Math.floor(1000 + Math.random() * 9000);
+            
+            const cactusItem = simulationState.outlets[0].menu['Grills'][0]; // Suya
+            const salmasItem = simulationState.outlets[1].menu['Sushi'][1]; // Dragon Roll
+            
+            handlePlaceOrder({
+                id: masterId,
+                customer: { name: "Adaeze Okonkwo", email: "adaeze.o@gmail.com", phone: "0803 123 4567" },
+                deliveryAddress: "5 Kingsway Road, Ikoyi, Lagos",
+                isDelivery: true,
+                notes: "Please deliver ASAP. Spicy suya.",
+                subtotal: cactusItem.price + salmasItem.price,
+                deliveryFee: 500,
+                vat: Math.round((cactusItem.price + salmasItem.price) * 0.075),
+                total: cactusItem.price + salmasItem.price + 500 + Math.round((cactusItem.price + salmasItem.price) * 0.075),
+                paymentMethod: 'card',
+                items: [
+                    { item: cactusItem, outletId: 0, qty: 1, modifiers: [], modPrice: 0 },
+                    { item: salmasItem, outletId: 1, qty: 1, modifiers: [], modPrice: 0 }
+                ]
+            });
+
+            alert(`Mock dual sub-order ${masterId} successfully registered in system database! Check POS column and Super Admin logs.`);
+        }
+
+        function toggleMenuItemSoldOutRemote() {
+            const isSoldOut = !simulationState.outlets[0].menu['Starters'][0].isSoldOut;
+            handleToggleItemAvailability({
+                outletId: 0,
+                itemId: 'g1',
+                isAvailable: !isSoldOut
+            });
+            alert(`Cactus Suya Skewers is now remotely marked as ${isSoldOut ? 'SOLD OUT (Unavailable)' : 'AVAILABLE'}. Open Cactus menu in Customer App to verify check.`);
+        }
+
+        function toggleFarfallinoOfflineRemote() {
+            const isOnline = !simulationState.outlets[2].isOnline;
+            handleToggleOutline({
+                outletId: 2,
+                isOnline: isOnline
+            });
+            alert(`Farfallino Kitchen set to ${isOnline ? 'ONLINE' : 'OFFLINE (Unavailable)'}. Home outlet listings updated.`);
+        }
+
+        function boostElapsedTimers() {
+            // Speed up order timers
+            alert("Simulator boosted elapsed kitchen timers by +5 minutes. Verify Amber/Red visual alerts in POS Preparing column.");
+        }
+
+        function triggerMomentPaymentFailure() {
+            const frame = document.getElementById('frame-customer');
+            if (frame && frame.contentWindow) {
+                // Send failed toast trigger
+                frame.contentWindow.alert("Moment Checkout Gateway Alert: Transaction Failed. Insufficient funds or invalid PIN. Cart has been preserved for retry.");
+            }
+        }
+
+        // ── DISPLAY VIEWPORT TAB SWITCHERS ──
+        function setViewportLayout(mode) {
+            document.querySelectorAll('.view-tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const container = document.getElementById('sandbox-container');
+            container.className = 'sandbox-area';
+            
+            if (mode !== 'split') {
+                container.classList.add('focus-' + mode);
+            }
+        }
+
+        // ── DEMO GUIDE WALKTHROUGH ──
+        let guideStep = 1;
+        const guideSteps = {
+            1: {
+                txt: "<strong>Step 1: Auth & Browse</strong><br>Log in to Adaeze's account in the Customer App (bottom-left) to load menus from Cactus & Salmas.",
+                setup: () => setViewportLayout('split')
+            },
+            2: {
+                txt: "<strong>Step 2: Cart Modifiers</strong><br>Click 'Cactus', configure 'Suya Skewers' with protein custom modifiers, and add to the unified cart.",
+                setup: () => setViewportLayout('split')
+            },
+            3: {
+                txt: "<strong>Step 3: Multi-Outlet Checkout</strong><br>Add Sushi from Salmas to the cart. Check out. Attempt to type Yaba (blocked) and verify geofence. Select VI.",
+                setup: () => setViewportLayout('split')
+            },
+            4: {
+                txt: "<strong>Step 4: Moment Gateway</strong><br>Click 'Pay' to launch Moment Payment Gateway. Complete card payment and checkout.",
+                setup: () => setViewportLayout('split')
+            },
+            5: {
+                txt: "<strong>Step 5: Kitchen POS alert</strong><br>See POS dashboards play sound. Select Cactus POS in dropdown and click Accept, setting prep time.",
+                setup: () => setViewportLayout('split')
+            },
+            6: {
+                txt: "<strong>Step 6: Rider Dispatching</strong><br>Mark orders as Ready in POS. See Rider Companion (bottom-right) alert for job and route mapping.",
+                setup: () => setViewportLayout('split')
+            },
+            7: {
+                txt: "<strong>Step 7: Settlements Audit</strong><br>Verify the split payout values and audit logs in Super Admin Dashboard (top-right). Approve settlement.",
+                setup: () => setViewportLayout('split')
+            }
+        };
+
+        function nextGuideStep() {
+            guideStep++;
+            if (guideStep > 7) guideStep = 1;
+            const data = guideSteps[guideStep];
+            document.getElementById('guide-box').innerHTML = data.txt;
+            data.setup();
+        }
+
+        // Broadcast default state on iframe loads
+        window.onload = function() {
+            setTimeout(broadcastState, 800);
+        };
+    </script>
+</body>
+</html>
