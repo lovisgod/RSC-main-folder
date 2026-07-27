@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RSC Food Simulator Control Center</title>
+    <title>DineOut NG Simulator Control Center</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <style>
         *, *::before, *::after {
@@ -156,7 +156,7 @@
         <!-- Sidebar Controls -->
         <div class="control-sidebar">
             <div class="header-brand">
-                <h1>RSC <span>Group Simulator</span></h1>
+                <h1>DineOut <span>NG Simulator</span></h1>
                 <p>Multi-Outlet System Review Console</p>
             </div>
             
@@ -185,6 +185,18 @@
                     <button class="view-tab-btn" onclick="setViewportLayout('outlet')">POS</button>
                     <button class="view-tab-btn" onclick="setViewportLayout('admin')">Admin</button>
                     <button class="view-tab-btn" onclick="setViewportLayout('rider')">Rider</button>
+                </div>
+            </div>
+
+            <!-- Theme Manager -->
+            <div class="section-header">
+                <span>Customer App Theme</span>
+                <span>🎨</span>
+            </div>
+            <div class="control-group">
+                <div class="view-tabs" id="theme-tabs">
+                    <button class="view-tab-btn" onclick="setCustomerTheme('light')">Light Mode</button>
+                    <button class="view-tab-btn active" onclick="setCustomerTheme('dark')">Dark Mode</button>
                 </div>
             </div>
 
@@ -233,7 +245,7 @@
                         <span>📱 Customer App ( Adaeze's Screen )</span>
                         <span>Mobile Viewport</span>
                     </div>
-                    <iframe src="customer_app.html" id="frame-customer" class="device-iframe"></iframe>
+                    <iframe src="customer_app_dark.html" id="frame-customer" class="device-iframe"></iframe>
                 </div>
 
                 <!-- Frame 2: Outlet POS Counter App -->
@@ -719,7 +731,7 @@
 
         // ── DISPLAY VIEWPORT TAB SWITCHERS ──
         function setViewportLayout(mode) {
-            document.querySelectorAll('.view-tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.view-tabs:not(#theme-tabs) .view-tab-btn').forEach(btn => btn.classList.remove('active'));
             event.target.classList.add('active');
             
             const container = document.getElementById('sandbox-container');
@@ -727,6 +739,24 @@
             
             if (mode !== 'split') {
                 container.classList.add('focus-' + mode);
+            }
+        }
+
+        function setCustomerTheme(theme) {
+            document.querySelectorAll('#theme-tabs .view-tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            const frame = document.getElementById('frame-customer');
+            
+            frame.onload = function() {
+                if (typeof broadcastState === 'function') {
+                    broadcastState();
+                }
+            };
+            
+            if (theme === 'dark') {
+                frame.src = 'customer_app_dark.html';
+            } else {
+                frame.src = 'customer_app.html';
             }
         }
 

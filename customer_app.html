@@ -12,24 +12,24 @@
             padding: 0;
         }
         :root {
-            --navy: #1A3557;
-            --navy-d: #122640;
-            --orange: #E87722;
-            --orange-l: #f5a05a;
-            --blue: #2E75B6;
-            --light: #EBF2FA;
+            --navy: #0A421D;
+            --navy-d: #063114;
+            --orange: #198737;
+            --orange-l: #2EAB50;
+            --blue: #15833A;
+            --light: #F8FAF9;
             --white: #fff;
-            --grey: #F5F7FA;
-            --dark: #1F2D3D;
-            --text: #333;
-            --muted: #6B7280;
-            --border: #E2E8F0;
-            --green: #10B981;
+            --grey: #F0F4F2;
+            --dark: #121A15;
+            --text: #222924;
+            --muted: #627267;
+            --border: #E0E8E2;
+            --green: #198737;
             --red: #EF4444;
             --r: 16px;
             --rs: 10px;
-            --shadow: 0 4px 20px rgba(0, 0, 0, .08);
-            --shadow-l: 0 8px 32px rgba(0, 0, 0, .12);
+            --shadow: 0 4px 20px rgba(0, 0, 0, .04);
+            --shadow-l: 0 8px 32px rgba(0, 0, 0, .08);
         }
         html, body {
             height: 100%;
@@ -156,12 +156,20 @@
             justify-content: center;
             height: 100%;
         }
-        .brand-logo {
-            font-size: 40px; font-weight: 950;
+        .brand-logo { display: none; } /* Kept for legacy */
+        .brand-logo-text {
+            font-size: 34px; font-weight: 900;
             color: var(--navy); text-align: center;
-            margin-bottom: 8px; letter-spacing: -1px;
+            letter-spacing: -1.5px; display: flex; align-items: center; justify-content: center;
+            flex-direction: column; line-height: 1; margin-bottom: 8px;
         }
-        .brand-logo span { color: var(--orange); }
+        .brand-logo-text .logo-top { display: flex; align-items: center; gap: 6px; }
+        .brand-logo-text .logo-icon {
+            background: var(--orange); color: #fff; border-radius: 50% 50% 0 50%;
+            width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+            font-size: 20px; padding-bottom: 2px;
+        }
+        .brand-logo-text .ng-badge { color: var(--orange); font-size: 16px; font-weight: 800; border-top: 3px solid var(--orange); width: 120px; margin: 4px auto 0; padding-top: 2px; text-align: center;}
         .auth-subtitle {
             text-align: center; color: var(--muted);
             font-size: 14px; margin-bottom: 40px;
@@ -211,52 +219,84 @@
 
         /* ── HOME SCREEN ── */
         .home-header {
-            background: linear-gradient(160deg, var(--navy-d) 0%, var(--navy) 100%);
-            padding: 20px 20px 50px; position: relative; overflow: hidden;
+            background: #fff;
+            padding: 30px 20px 20px; position: relative;
         }
-        .home-header::after {
-            content: ''; position: absolute; bottom: -30px; left: 0; right: 0;
-            height: 60px; background: #fff; border-radius: 30px 30px 0 0;
-        }
-        .home-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-        .home-location { display: flex; align-items: center; gap: 6px; color: rgba(255, 255, 255, .8); font-size: 13px; }
-        .home-location .loc-name { font-weight: 700; color: #fff; cursor: pointer; }
+        .home-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .home-location { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+        .home-location .loc-name { font-weight: 800; color: var(--dark); cursor: pointer; font-size: 15px;}
         .home-avatar {
-            width: 36px; height: 36px; border-radius: 50%;
-            background: var(--orange); display: flex; align-items: center;
-            justify-content: center; color: #fff; font-weight: 800; font-size: 14px;
+            width: 40px; height: 40px; border-radius: 50%;
+            background: var(--light); color: var(--navy); border: 2px solid var(--border);
+            display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px;
         }
-        .home-greeting { color: rgba(255, 255, 255, .7); font-size: 13px; margin-bottom: 4px; }
-        .home-title { color: #fff; font-size: 22px; font-weight: 800; margin-bottom: 20px; }
+        .home-greeting { color: var(--muted); font-size: 14px; margin-bottom: 4px; font-weight: 600;}
+        .home-title { color: var(--dark); font-size: 24px; font-weight: 900; margin-bottom: 24px; line-height: 1.2; letter-spacing: -0.5px;}
         .search-trigger-bar {
-            display: flex; align-items: center; gap: 10px; background: #fff;
-            border-radius: 14px; padding: 12px 16px; box-shadow: var(--shadow);
-            cursor: pointer; transition: transform .2s;
+            display: flex; align-items: center; gap: 10px; background: var(--grey);
+            border-radius: 100px; padding: 14px 20px; border: 1px solid var(--border);
+            cursor: pointer; transition: transform .2s, box-shadow .2s;
         }
-        .search-trigger-bar:active { transform: scale(.98); }
-        .search-trigger-bar span { color: var(--muted); font-size: 14px; }
+        .search-trigger-bar:active { transform: scale(.98); box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+        .search-trigger-bar span { color: var(--muted); font-size: 14px; font-weight: 500; }
         .home-body { padding: 20px; }
         .section-title { font-size: 17px; font-weight: 800; color: var(--dark); margin-bottom: 14px; }
         .promo-banner {
-            background: linear-gradient(135deg, var(--orange) 0%, #d45f00 100%);
-            border-radius: var(--r); padding: 18px; display: flex;
-            align-items: center; justify-content: space-between; margin-bottom: 20px;
-            box-shadow: var(--shadow); color: #fff;
+            background: linear-gradient(135deg, var(--navy) 0%, #0d5a27 100%);
+            border-radius: 20px; padding: 20px; display: flex;
+            align-items: center; justify-content: space-between; margin-bottom: 24px;
+            box-shadow: 0 10px 25px rgba(10, 66, 29, 0.2); color: #fff; position: relative; overflow: hidden;
         }
-        .promo-text h3 { font-size: 16px; font-weight: 800; margin-bottom: 2px; }
-        .promo-text p { font-size: 11px; color: rgba(255, 255, 255, .8); }
-        .promo-icon { font-size: 40px; }
+        .promo-banner::before {
+            content: '🥩'; font-size: 120px; position: absolute; right: -20px; bottom: -30px; opacity: 0.15; transform: rotate(-15deg);
+        }
+        .promo-text { position: relative; z-index: 1; }
+        .promo-text h3 { font-size: 20px; font-weight: 900; margin-bottom: 4px; letter-spacing: -0.5px;}
+        .promo-text h3 span { color: var(--orange); }
+        .promo-text p { font-size: 13px; color: rgba(255, 255, 255, .9); font-weight: 500;}
+        .promo-badge { background: var(--orange); font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px;}
+        .promo-icon { font-size: 44px; position: relative; z-index: 1;}
         
+        .section-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .section-title { font-size: 18px; font-weight: 900; color: var(--dark); letter-spacing: -0.5px; margin-bottom: 0; }
+        .section-action { color: var(--orange); font-size: 13px; font-weight: 700; cursor: pointer; }
+        
+        .h-scroll-list {
+            display: flex; overflow-x: auto; gap: 16px; padding-bottom: 16px; margin: 0 -20px; padding: 0 20px 20px;
+            scroll-snap-type: x mandatory;
+        }
+        .h-scroll-list::-webkit-scrollbar { display: none; }
+
+        /* Daily Specials */
+        .special-card {
+            background: #fff; border-radius: 20px; border: 1px solid rgba(0,0,0,0.04);
+            overflow: hidden; padding: 12px; cursor: pointer; flex-shrink: 0; width: 170px; scroll-snap-align: start;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.06); display: flex; flex-direction: column; position: relative;
+        }
+        .special-card-img {
+            height: 120px; border-radius: 12px; background: var(--light); display: flex; align-items: center; justify-content: center; font-size: 60px; margin-bottom: 12px;
+        }
+        .special-discount {
+            position: absolute; top: 18px; left: 18px; background: var(--green); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 8px; border-radius: 100px; z-index: 10;
+        }
+        .special-name { font-size: 15px; font-weight: 800; color: var(--dark); margin-bottom: 4px; line-height: 1.2;}
+        .special-desc { font-size: 11px; font-weight: 500; color: var(--muted); margin-bottom: 12px; line-height: 1.3; }
+        .special-price-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: auto; }
+        .special-price-old { font-size: 11px; font-weight: 600; color: var(--muted); text-decoration: line-through; display: block;}
+        .special-price { font-size: 15px; font-weight: 900; color: var(--green); }
+        .special-add-btn { background: var(--green); color: #fff; border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 18px; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px rgba(25, 135, 55, 0.3);}
+
         /* Outlet Card */
         .outlet-card {
-            background: #fff; border-radius: var(--r); border: 1px solid var(--border);
-            overflow: hidden; margin-bottom: 16px; cursor: pointer;
-            transition: transform .2s, box-shadow .2s; box-shadow: var(--shadow);
+            background: #fff; border-radius: 20px; border: 1px solid rgba(0,0,0,0.04);
+            overflow: hidden; cursor: pointer; flex-shrink: 0; width: 210px; scroll-snap-align: start;
+            transition: transform .2s, box-shadow .2s; box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+            position: relative;
         }
         .outlet-card:active { transform: scale(.98); }
         .outlet-card-img {
             height: 120px; display: flex; align-items: center; justify-content: center;
-            font-size: 56px; position: relative;
+            font-size: 54px; position: relative; background: var(--light);
         }
         .outlet-card-offline-overlay {
             position: absolute; top: 0; left: 0; right: 0; bottom: 0;
@@ -265,15 +305,15 @@
         }
         .outlet-badge {
             position: absolute; top: 12px; left: 12px;
-            background: var(--orange); color: #fff; font-size: 11px;
-            font-weight: 700; padding: 4px 10px; border-radius: 100px;
+            background: var(--navy); color: #fff; font-size: 11px;
+            font-weight: 800; padding: 6px 12px; border-radius: 100px;
         }
-        .outlet-card-body { padding: 14px 16px; }
-        .outlet-name { font-size: 16px; font-weight: 800; color: var(--dark); margin-bottom: 2px; }
-        .outlet-cuisine { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
-        .outlet-meta { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
-        .outlet-stat { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
-        .outlet-rating { color: #F59E0B; font-weight: 700; }
+        .outlet-card-body { padding: 16px; }
+        .outlet-name { font-size: 18px; font-weight: 900; color: var(--dark); margin-bottom: 4px; letter-spacing: -0.5px; }
+        .outlet-cuisine { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
+        .outlet-meta { display: flex; gap: 12px; align-items: center; justify-content: space-between; border-top: 1px dashed var(--border); padding-top: 12px;}
+        .outlet-stat { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
+        .outlet-rating { color: #F59E0B; font-weight: 800; background: rgba(245, 158, 11, 0.1); padding: 4px 8px; border-radius: 6px; }
 
         /* ── SEARCH SCREEN ── */
         .search-header {
@@ -459,38 +499,6 @@
         .moment-btn { background: #38bdf8; color: #0f172a; border: none; border-radius: 12px; padding: 14px; width: 100%; font-size: 14px; font-weight: 800; cursor: pointer; transition: all 0.2s; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; }
         .moment-btn:active { background: #0ea5e9; }
         
-        /* ── TRACKING SCREEN & CODES ── */
-        .tracking-top { background: linear-gradient(135deg, var(--navy-d) 0%, var(--navy) 100%); padding: 24px 20px 40px; color: #fff; position: relative; }
-        .tracking-top::after { content: ''; position: absolute; bottom: -24px; left: 0; right: 0; height: 50px; background: #fff; border-radius: 30px 30px 0 0; }
-        
-        .pickup-code-block {
-            background: var(--light); border: 2px dashed var(--blue); border-radius: 16px;
-            padding: 16px; text-align: center; margin-bottom: 20px;
-        }
-        .pickup-code-val { font-size: 24px; font-weight: 900; color: var(--navy); letter-spacing: 2px; margin: 6px 0; }
-        
-        /* Mock Map SVG */
-        .map-container {
-            width: 100%; height: 160px; background: #e0f2fe; border-radius: 16px;
-            margin-bottom: 20px; position: relative; overflow: hidden;
-            border: 1px solid var(--border);
-        }
-        .map-road { stroke: #fff; stroke-width: 12; fill: none; stroke-linecap: round; }
-        .map-road-bg { stroke: #cbd5e1; stroke-width: 16; fill: none; stroke-linecap: round; }
-        .map-icon-point { position: absolute; font-size: 24px; margin-top: -12px; margin-left: -12px; transition: all 0.5s linear; }
-
-        /* ── ORDER HISTORY ── */
-        .history-card {
-            background: #fff; border: 1px solid var(--border); border-radius: 14px;
-            padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow);
-        }
-        .history-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
-        .history-date { font-size: 11px; color: var(--muted); }
-        .history-status { font-size: 11px; font-weight: 700; text-transform: uppercase; }
-        .history-items { font-size: 13px; color: var(--dark); font-weight: 600; margin-bottom: 12px; }
-        .history-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 10px; }
-        .history-price { font-size: 14px; font-weight: 800; color: var(--orange); }
-        .reorder-btn { background: var(--navy); color: #fff; border: none; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -526,7 +534,13 @@
         <!-- ── SCREEN: LOGIN ── -->
         <div class="screen active" id="screen-login">
             <div class="auth-container">
-                <div class="brand-logo">RSC <span>Food</span></div>
+                <div class="brand-logo-text">
+                    <div class="logo-top">
+                        <div class="logo-icon">🍴</div>
+                        <div>DineOut</div>
+                    </div>
+                    <div class="ng-badge">NG</div>
+                </div>
                 <div class="auth-subtitle">Welcome back! Log in to order delicious meals.</div>
                 
                 <div class="form-group">
@@ -549,7 +563,13 @@
         <!-- ── SCREEN: REGISTER ── -->
         <div class="screen" id="screen-register">
             <div class="auth-container" style="padding-top: 20px;">
-                <div class="brand-logo">RSC <span>Food</span></div>
+                <div class="brand-logo-text">
+                    <div class="logo-top">
+                        <div class="logo-icon">🍴</div>
+                        <div>DineOut</div>
+                    </div>
+                    <div class="ng-badge">NG</div>
+                </div>
                 <div class="auth-subtitle">Create an account to discover restaurants around you.</div>
                 
                 <div class="form-group">
@@ -581,20 +601,31 @@
         <div class="screen" id="screen-home">
             <div class="home-header">
                 <div class="home-header-top">
-                    <div class="home-location">
-                        <span>📍</span>
-                        <div>
-                            <div style="font-size:9px;color:rgba(255,255,255,.6);font-weight:600;">DELIVERING TO</div>
-                            <div class="loc-name" onclick="goScreen('profile')">Victoria Island, Lagos ›</div>
+                    <div class="brand-logo-text" style="transform: scale(0.6); transform-origin: left; margin: 0;">
+                        <div class="logo-top">
+                            <div class="logo-icon">🍴</div>
+                            <div>DineOut</div>
                         </div>
+                        <div class="ng-badge">NG</div>
                     </div>
                     <div class="home-avatar" onclick="goScreen('profile')">AO</div>
                 </div>
-                <div class="home-greeting" id="home-greeting-name">Good evening, Adaeze 👋</div>
-                <div class="home-title">What are you craving today?</div>
+                
+                <div class="home-location">
+                    <span>📍</span>
+                    <div>
+                        <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;">Delivering To</div>
+                        <div class="loc-name" onclick="goScreen('profile')">Victoria Island, Lagos ▾</div>
+                    </div>
+                </div>
+                
+                <div style="margin-top:20px;">
+                    <div class="home-greeting" id="home-greeting-name">Good evening, Adaeze 👋</div>
+                    <div class="home-title">What are you craving today?</div>
+                </div>
                 <div class="search-trigger-bar" onclick="openSearchScreen()">
-                    <span>🔍</span>
-                    <span>Search dishes, cuisines, outlets...</span>
+                    <span style="font-size:16px;">🔍</span>
+                    <span>Search for food, cuisines or restaurants</span>
                 </div>
             </div>
             
@@ -602,15 +633,67 @@
                 <!-- Promo banner -->
                 <div class="promo-banner">
                     <div class="promo-text">
-                        <h3>Free Delivery Today!</h3>
-                        <p>Enjoy free delivery on your first split order.</p>
+                        <div class="promo-badge">LIMITED TIME</div>
+                        <h3>UP TO <span>30% OFF</span></h3>
+                        <p>Enjoy amazing deals from your favorite outlets daily!</p>
                     </div>
-                    <div class="promo-icon">🎉</div>
+                    <div class="promo-icon">🍔</div>
                 </div>
 
-                <div class="section-title">RSC Food Kitchens</div>
-                <div id="outlet-cards-list">
+                <div class="section-header-row">
+                    <div class="section-title">OUR OUTLETS</div>
+                    <div class="section-action">View All ›</div>
+                </div>
+                <div class="h-scroll-list" id="outlet-cards-list">
                     <!-- Dynamic Outlets -->
+                </div>
+                
+                <div class="section-header-row" style="margin-top: 10px;">
+                    <div class="section-title">🔥 DAILY SPECIALS</div>
+                    <div class="section-action">View All ›</div>
+                </div>
+                <div class="h-scroll-list">
+                    <div class="special-card">
+                        <div class="special-discount">TODAY'S PICK</div>
+                        <div class="special-card-img">🍢</div>
+                        <div class="special-name">Suya Platter</div>
+                        <div class="special-desc">Juicy. Spicy. Unforgettable.</div>
+                        <div class="special-price-row">
+                            <div>
+                                <span class="special-price-old">₦9,000</span>
+                                <span class="special-price">₦7,500</span>
+                            </div>
+                            <button class="special-add-btn">+</button>
+                        </div>
+                    </div>
+                    
+                    <div class="special-card">
+                        <div class="special-discount">15% OFF</div>
+                        <div class="special-card-img">🍝</div>
+                        <div class="special-name">Creamy Pasta</div>
+                        <div class="special-desc">Rich. Creamy. Satisfying.</div>
+                        <div class="special-price-row">
+                            <div>
+                                <span class="special-price-old">₦6,800</span>
+                                <span class="special-price">₦5,800</span>
+                            </div>
+                            <button class="special-add-btn">+</button>
+                        </div>
+                    </div>
+
+                    <div class="special-card">
+                        <div class="special-discount">20% OFF</div>
+                        <div class="special-card-img">🍕</div>
+                        <div class="special-name">Pepperoni Pizza</div>
+                        <div class="special-desc">Cheesy. Saucy. Irresistible.</div>
+                        <div class="special-price-row">
+                            <div>
+                                <span class="special-price-old">₦10,000</span>
+                                <span class="special-price">₦8,000</span>
+                            </div>
+                            <button class="special-add-btn">+</button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -858,12 +941,12 @@
                 <div class="bn-icon">🔍</div>
                 <div class="bn-label">Search</div>
             </button>
-            <button class="bn-btn" id="btn-cart" onclick="goScreen('cart')">
-                <div class="cart-badge-wrap">
-                    <div class="bn-icon">🛒</div>
-                    <div class="cart-badge hidden" id="global-cart-badge">0</div>
+            <button class="bn-btn" id="btn-cart" onclick="goScreen('cart')" style="position: relative; top: -10px;">
+                <div class="cart-badge-wrap" style="background: var(--navy); border-radius: 50%; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(10, 66, 29, 0.3);">
+                    <div class="bn-icon" style="color: #fff; font-size: 24px;">🛒</div>
+                    <div class="cart-badge hidden" id="global-cart-badge" style="top: 0; right: 0;">0</div>
                 </div>
-                <div class="bn-label">Cart</div>
+                <div class="bn-label" style="margin-top: 4px;">Cart</div>
             </button>
             <button class="bn-btn" id="btn-tracking" onclick="goScreen('tracking')">
                 <div class="bn-icon">📍</div>
@@ -871,7 +954,7 @@
             </button>
             <button class="bn-btn" id="btn-profile" onclick="goScreen('profile')">
                 <div class="bn-icon">👤</div>
-                <div class="bn-label">Profile</div>
+                <div class="bn-label">Account</div>
             </button>
         </div>
     </div>
@@ -1905,15 +1988,12 @@
 
         // ── PROFILE VIEW/EDIT & DETAIL ROUTING ──
         function toggleProfileEdit(show) {
+            document.getElementById('profile-view-mode').style.display = show ? 'none' : 'block';
+            document.getElementById('profile-edit-mode').style.display = show ? 'block' : 'none';
             if (show) {
                 document.getElementById('profile-edit-name').value = sessionUser.name;
                 document.getElementById('profile-edit-email').value = sessionUser.email;
                 document.getElementById('profile-edit-phone').value = sessionUser.phone;
-                document.getElementById('profile-view-mode').style.display = 'none';
-                document.getElementById('profile-edit-mode').style.display = 'block';
-            } else {
-                document.getElementById('profile-view-mode').style.display = 'block';
-                document.getElementById('profile-edit-mode').style.display = 'none';
             }
         }
 
@@ -1921,11 +2001,7 @@
             const name = document.getElementById('profile-edit-name').value.trim();
             const email = document.getElementById('profile-edit-email').value.trim();
             const phone = document.getElementById('profile-edit-phone').value.trim();
-
-            if (!name || !email || !phone) {
-                alert('All profile details are required.');
-                return;
-            }
+            if(!name || !email) return;
 
             sessionUser.name = name;
             sessionUser.email = email;
@@ -1934,21 +2010,16 @@
             document.getElementById('profile-display-name').textContent = name;
             document.getElementById('profile-display-email').textContent = email;
             document.getElementById('profile-display-phone').textContent = phone;
-            document.getElementById('home-greeting-name').textContent = `Good evening, ${name.split(' ')[0]} 👋`;
-
+            
             toggleProfileEdit(false);
-            showToast('👤', 'Profile updated successfully!');
-            notifyStateChange();
+            showToast('✅', 'Profile updated successfully');
         }
 
         function saveDefaultAddress() {
             const addr = document.getElementById('profile-default-address').value.trim();
-            if (!addr) {
-                alert('Please enter an address.');
-                return;
-            }
-            defaultAddress = addr;
-            showToast('📍', 'Default address set!');
+            if(!addr) return;
+            sessionUser.defaultAddress = addr;
+            showToast('📍', 'Default delivery address updated');
         }
 
         function handleHistoryItemClick(orderId) {
